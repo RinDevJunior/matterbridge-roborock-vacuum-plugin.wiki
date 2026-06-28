@@ -1,0 +1,130 @@
+# MQTT & Local Network Communication
+
+This page documents how the plugin establishes and manages communication with Roborock devices — over the Roborock cloud MQTT broker and directly over the local network via TCP.
+
+---
+
+## Architecture Overview
+
+The plugin uses two parallel communication paths for each device:
+
+| Path | Protocol | Transport | When Used |
+|---|---|---|---|
+| Cloud | MQTT (TLS) | TCP → Roborock broker | Always; fallback for secure requests |
+| Local | Custom binary | TCP socket on LAN | When device is on same network and ready |
+
+`ClientRouter` arbitrates between the two paths for every outbound request. See [Device Command Execution](Device-Command-Execution) for how this fits into the command dispatch chain.
+
+---
+
+## ClientRouter Routing Logic
+
+Source: `src/roborockCommunication/routing/clientRouter.ts:89-128`
+
+For each outbound request, `ClientRouter.send()` applies the following decision tree:
+
+```
+request.secure = true
+  → always use mqttClient.send()
+
+request.secure = false
+  → getLocalClient(duid)
+      not found         → fallback to MQTT
+      isReconnecting()  → fallback to MQTT (logged)
+      !isReady()        → fallback to MQTT
+      otherwise         → use local TCP client
+```
+
+Secure requests (e.g. those requiring cloud authentication tokens) always bypass the local path regardless of connectivity.
+
+---
+
+## MQTT Connection
+
+Source: `src/roborockCommunication/mqtt/mqttClient.ts`
+
+### Broker Configuration
+
+The broker URL comes from `userData.rriot.r.m` returned by the Roborock auth API. Connection parameters are derived from auth data:
+
+| Parameter | Value |
+|---|---|
+| Broker URL | `userdata.rriot.r.m` (typically `mqtts://`) |
+| `clientId` | `md5(u:k).substring(2, 10)` |
+| `username` | same as `clientId` |
+| `password` | `md5(s:k).substring(16)` |
+| `keepalive` | 30 seconds |
+
+### Topics
+
+- **Subscribe**: `rr/m/o/{rriotU}/{mqttUsername}/#`
+- **Publish**: `rr/m/i/{rriotU}/{mqttUsername}/{duid}`
+
+### Reconnection Strategy
+
+The MQTT library handles automatic reconnection on drops. Additionally:
+- A `setInterval` at `KEEPALIVE_INTERVAL_MS` (60 minutes) force-ends and reconnects the MQTT client to prevent silent stale connections.
+- If the broker returns 5 consecutive authentication errors (code 5), the client enters a 60-minute backoff before retrying.
+
+---
+
+## Local UDP Discovery
+
+Source: `src/roborockCommunication/local/udpClient.ts`
+
+`LocalNetworkUDPClient` listens on UDP port **58866** for device broadcast messages. This is used exclusively for B01 devices (Q7/Q10 product line).
+
+Broadcast message formats:
+- **V10**: AES-128-ECB encrypted, key = `qWKYcdQWrbm9hPqe`
+- **L01**: AES-256-GCM encrypted
+
+Each message deserializes to `NetworkInfo { duid, ip }`. When `ConnectionService` sees a broadcast from a known `duid`, it calls `setupLocalClient(device, ip)` to initiate a direct TCP connection to that device.
+
+---
+
+## Local TCP Client
+
+Source: `src/roborockCommunication/local/localClient.ts`
+
+The local client connects to the device IP on TCP port **58867**.
+
+### Connection Handshake
+
+On connect, the client sends a hello message (V1 or L01 protocol format). The device responds with a nonce, which is also used to determine the device's protocol version for all subsequent frames.
+
+### Frame Format
+
+Frames use a 4-byte big-endian length prefix followed by the payload. See [Roborock Protocol & Wire Format](Roborock-Protocol-Wire-Format) for full header and encryption details.
+
+### Keepalive
+
+- Ping sent every **5 seconds**.
+- If no ping response is received within **15 seconds** → `disconnect()` + `connect()` (full reconnect).
+
+---
+
+## ConnectionService and ClientManager
+
+- **`ClientManager`** (`src/services/clientManager.ts`) holds a single `ClientRouter` instance per `UserData` object. It is the authoritative owner of client lifecycle.
+- **`ConnectionService`** orchestrates device registration: `registerDevice` stores device context, `connect` establishes MQTT first, then attempts the local TCP path.
+- When MQTT connects successfully, `device.specs.hasRealTimeConnection = true` is set. This flag is checked by the cloud-polling skip condition in `PlatformRunner`.
+
+After a new device connection is established, `synchronizeMessageClients()` propagates the updated `ClientRouter` reference to all dependent services that hold a reference.
+
+---
+
+## Message Lifecycle
+
+### Outbound (send)
+
+1. `RequestMessage` is built by the dispatcher with method name and parameters.
+2. `AbstractMessageBodyBuilder.buildPayload` wraps it in the DPS envelope and JSON-stringifies.
+3. `AbstractSerializer.encode` applies version-specific AES encryption and prepends the binary header.
+4. The resulting binary frame is sent via TCP write (local) or MQTT publish (cloud).
+
+### Inbound (receive)
+
+1. MQTT `onMessage` callback or local socket `onMessage` fires with raw binary.
+2. `MessageDeserializer.deserialize` parses the header, verifies the CRC32, and decrypts the payload.
+3. The resulting `ResponseMessage` is passed to `ResponseBroadcaster.onMessage`.
+4. All registered `AbstractMessageListener` instances inspect the message. Relevant listeners (e.g. `V1StatusListener`, `B01StatusListener`) extract status data and emit it upstream.
