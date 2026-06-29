@@ -1,22 +1,23 @@
 # Source Code Restructuring Recommendations
 
 > Generated: 2026-03-28
-> Status: Proposal — not yet implemented
-> Overall architecture rating: **A (Excellent)** — changes are improvements, not fixes
+> Last updated: 2026-06-29
+> Status: **Partial** — Priority 1 and 4 implemented; Priorities 2, 3, 5 remain open
+> Overall architecture rating: **A (Excellent)** — remaining items are improvements, not fixes
 
 ---
 
 ## Summary
 
-The codebase follows a clean hexagonal architecture (ports & adapters) with proper dependency direction, no circular dependencies, and comprehensive test coverage (185 test files). The recommendations below are targeted improvements, not overhauls.
+The codebase follows a clean hexagonal architecture (ports & adapters) with proper dependency direction, no circular dependencies, and comprehensive test coverage (176 test files). The recommendations below are targeted improvements, not overhauls.
 
 ---
 
-## Priority 1 — Split `platformRunner.ts` (562 LOC)
+## Priority 1 — Split `platformRunner.ts` ✅ Done
 
-**Problem:** Single file handles message routing, device dispatch, and state handling — too many responsibilities.
+**Status:** Implemented. Handlers live in `src/runtimes/handlers/`; `PlatformRunner` is a thin dispatcher (~80 LOC).
 
-### What stays in `PlatformRunner` (~80 LOC)
+### What stays in `PlatformRunner`
 
 Orchestration only:
 
@@ -30,60 +31,21 @@ PlatformRunner
   └── getRobotOrLogError()
 ```
 
-### What gets extracted to `src/runtimes/handlers/`
+### Extracted to `src/runtimes/handlers/`
 
-| File                     | Extracted from                                                | LOC  | Owns                                                                                  |
-| ------------------------ | ------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------- |
-| `errorStateHandler.ts`   | `handleErrorOccurred`                                         | ~115 | Vacuum error priority, dock station fallback, `DockStationStatus` parsing             |
-| `batteryStateHandler.ts` | `handleBatteryUpdate`                                         | ~45  | `batPercentRemaining`, `batChargeLevel`, `batChargeState`, Charging→Docked transition |
-| `deviceStateHandler.ts`  | `handleDeviceStatusUpdate` + `handleDeviceStatusSimpleUpdate` | ~97  | State resolution matrix, returns `boolean` for burst polling decision                 |
-| `cleanModeHandler.ts`    | `handleCleanModeUpdate`                                       | ~33  | Clean mode settings, `CleanModeSetting`, resolver                                     |
-| `serviceAreaHandler.ts`  | `handleServiceAreaUpdate` + 3 private helpers                 | ~111 | `CLEANING_STATES` const, area resolution, cleaning info mapping                       |
+| File                     | Owns                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `errorStateHandler.ts`   | Vacuum error priority, dock station fallback, `DockStationStatus` parsing             |
+| `batteryStateHandler.ts` | `batPercentRemaining`, `batChargeLevel`, `batChargeState`, Charging→Docked transition |
+| `deviceStateHandler.ts`  | State resolution matrix; returns `boolean` for burst polling decision                 |
+| `cleanModeHandler.ts`    | Clean mode settings, `CleanModeSetting`, resolver                                     |
+| `serviceAreaHandler.ts`  | `CLEANING_STATES` const, area resolution, cleaning info mapping                       |
 
-All handlers are **pure exported functions**, not classes:
-
-```ts
-// example signature pattern
-export async function handleErrorOccurred(
-  robot: RoborockVacuumCleaner,
-  message: DeviceErrorMessage,
-  platform: RoborockMatterbridgePlatform,
-): Promise<void>
-
-// deviceStateHandler returns shouldStartBurstPolling to keep burstPolling control in PlatformRunner
-export async function handleDeviceStatusUpdate(...): Promise<boolean>
-```
-
-`CLEANING_STATES` moves from a class static to a module-level const in `serviceAreaHandler.ts`.
-
-`burstPolling.startBurstPolling` stays in `PlatformRunner` — `deviceStateHandler` signals via return value.
-
-### `updateRobotWithPayload` after split
-
-```ts
-case NotifyMessageTypes.DeviceStatus:
-  await this.executeWithRobot(payload.data.duid, payload.data, async (robot, data) => {
-    const shouldBurst = await handleDeviceStatusUpdate(robot, data, this.platform);
-    if (shouldBurst && !this.burstPolling.has(robot.device.duid))
-      this.burstPolling.startBurstPolling(robot.device.duid);
-  });
-  break;
-```
-
-### Migration order (safest)
-
-1. `serviceAreaHandler.ts` — already partially documented in `handleServiceAreaUpdate.md`
-2. `errorStateHandler.ts` — highest LOC, highest test value
-3. `deviceStateHandler.ts` — careful with `burstPolling` return value
-4. `batteryStateHandler.ts` + `cleanModeHandler.ts` — simple, low risk
-
-Each step: move code → fix imports → `npm run build` → `npm test` → commit.
-
-**Benefit:** Each file has a single reason to change. `PlatformRunner` becomes a pure dispatcher (~80 LOC). Handlers are independently testable pure functions.
+See [Runtime Handlers Pipeline](Runtime-Handlers-Pipeline) for dispatch detail.
 
 ---
 
-## Priority 2 — Flatten `roborockCommunication/models/` (35 files)
+## Priority 2 — Flatten `roborockCommunication/models/` (35 files) ⏳ Open
 
 **Problem:** 35 flat files in one directory is hard to navigate and doesn't communicate grouping.
 
@@ -101,7 +63,7 @@ roborockCommunication/models/
 
 ---
 
-## Priority 3 — Consolidate Model Scatter
+## Priority 3 — Consolidate Model Scatter ⏳ Open
 
 **Problem:** Models are spread across 4 locations with overlapping concerns:
 
@@ -121,26 +83,26 @@ roborockCommunication/models/
 
 ---
 
-## Priority 4 — Split `cleanModeConfig.ts` (383 LOC)
+## Priority 4 — Split `cleanModeConfig` ✅ Done (different path than originally proposed)
 
-**Problem:** Single dense data file covering all device families.
-
-**Proposed split:**
+**Status:** Implemented as a directory module at `src/behaviors/roborock.vacuum/core/cleanModeConfig/` (not `src/constants/cleanModeConfig/` as originally sketched).
 
 ```
-src/constants/cleanModeConfig/
-  index.ts       → re-exports all
-  seriesS.ts     → S series config
-  seriesQ.ts     → Q series config
-  seriesP.ts     → P series config
-  ...
+cleanModeConfig/
+  index.ts          → re-exports + assembles mode lists
+  vacuumAndMop.ts   → V+M mode entries
+  mopOnly.ts        → mop-only entries
+  vacuumOnly.ts     → vacuum-only entries
+  special.ts        → smart plan, vac+mop deep, etc.
+  helpers.ts        → display/settings maps
+  types.ts          → CleanModeConfig types
 ```
 
-**Benefit:** Adding a new device family touches one file, not a 383-line monolith.
+See [Clean Mode Domain](Clean-Mode-Domain).
 
 ---
 
-## Priority 5 — Extract lookup tables from `stateResolver.ts` (339 LOC)
+## Priority 5 — Extract lookup tables from `stateResolver.ts` ⏳ Open
 
 **Problem:** Logic and data mixed in the same file.
 
@@ -152,7 +114,7 @@ src/
   stateMap.ts         → static lookup tables / enums
 ```
 
-**Benefit:** `stateMap.ts` becomes a reference document; `stateResolver.ts` is pure logic, easier to test.
+**Benefit:** `stateMap.ts` becomes a reference document; `stateResolver.ts` is pure logic, easier to test. Consider merging with `misc/state_resolution_matrix.md`.
 
 ---
 
@@ -170,6 +132,5 @@ src/
 
 ## Implementation Notes
 
-- Each refactor should be done as an **independent PR** — never mix restructuring with feature work.
+- Each remaining refactor should be done as an **independent PR** — never mix restructuring with feature work.
 - Move files → update imports → run `npm run build` and `npm test` before committing.
-- `platformRunner.ts` split (Priority 1) has the highest test coverage risk — ensure runtimes tests pass after.

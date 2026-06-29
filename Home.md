@@ -26,9 +26,25 @@ Plugin integrating Roborock vacuum cleaners into the Matter ecosystem via Matter
 
 ---
 
-## Feature Plans
+## Implemented Features
 
-- [Email Notification Plan](Email-Notification-Plan) — Planned email notification support via SMTP/SendGrid
+- [Email Notifications](Email-Notifications) — SMTP alerts for connection lifecycle events (opt-in)
+
+## Documentation Backlog
+
+Planned wiki pages (see main-repo `docs/wiki-gap-checklist/wiki-gap-checklist.md`):
+
+| Page                            | Description                                               |
+| ------------------------------- | --------------------------------------------------------- |
+| B01 Map Parsing                 | Protobuf map decode for B01 protocol devices              |
+| Home Data Sync Runtime          | Cloud polling fallback via `updateFromHomeData`           |
+| Protocol Builders & Serializers | Outbound message encoding per protocol version            |
+| Types & Message Contracts       | `NotifyMessageTypes`, `MessagePayload`, shared interfaces |
+| Error Class Hierarchy           | Typed errors vs Matter operational errors                 |
+| Constants Reference             | Timeouts, thresholds, plugin metadata                     |
+| Supported Devices               | Tested models and how to add new ones                     |
+| Testing Guide                   | Vitest layout, mocks, conventions                         |
+| Troubleshooting                 | Known issues (e.g. stuck at updating)                     |
 
 ---
 

@@ -1,8 +1,8 @@
 # Matterbridge Roborock Vacuum Plugin - Code Structure
 
-**Version:** 1.1.7-rc01
-**Last Updated:** June 12, 2026
-**Test Coverage:** 1911+ tests passed (177 test files)
+**Version:** 1.1.7-rc05
+**Last Updated:** June 29, 2026
+**Test Coverage:** 176 test files (Vitest)
 
 ---
 
@@ -94,7 +94,7 @@ This tree visualizes the dependency flow starting from `src/module.ts` and refle
 src/module.ts (RoborockMatterbridgePlatform)
 │
 ├── Platform Layer (platform/)
-│   ├── platformConfig.ts         # Validates and manages plugin configuration
+│   ├── platformConfigManager.ts  # Validates and manages plugin configuration
 │   ├── deviceRegistry.ts         # Stores registered devices and robots
 │   ├── platformState.ts          # Tracks platform and startup state
 │   ├── deviceDiscovery.ts        # Authentication, API calls, device filtering
@@ -357,7 +357,7 @@ src/
 ├── settings.ts                  # Plugin configuration
 │
 ├── platform/                    # Platform layer
-│   ├── platformConfig.ts        # Config validation
+│   ├── platformConfigManager.ts # Config validation
 │   ├── platformState.ts         # State management
 │   ├── deviceRegistry.ts        # Device/robot registry
 │   ├── deviceDiscovery.ts       # Authentication, API calls, device filtering
@@ -771,7 +771,7 @@ Located in: [src/platform/](../src/platform/)
 - `onConfigureDevice(roborockService)` — Configure all discovered devices
 - `configureDevice(vacuum, roborockService)` — Configure a single device
 
-### **PlatformConfigManager** ([platformConfig.ts](../src/platform/platformConfig.ts))
+### **PlatformConfigManager** ([platformConfigManager.ts](../src/platform/platformConfigManager.ts))
 
 **Responsibility:** Configuration validation and access
 
@@ -1196,10 +1196,8 @@ BehaviorDeviceGeneric (base class)
 
 - `CleanModeSetting.ts` - Clean mode configuration
 - `behaviorConfig.ts` - Behavior configuration
-- `cleanMode.ts` - Clean mode definitions
-- `cleanModeConfig.ts` - Clean mode settings
+- `cleanModeConfig/` - Clean mode definitions (directory module: vacuum/mop/special modes)
 - `cleanModeUtils.ts` - Clean mode utilities
-- `cleanSetting.ts` - Clean setting management
 - `commonCommands.ts` - Common device commands
 - `modeHandler.ts` - Mode handler interface
 - `modeHandlerRegistry.ts` - Mode handler registry
@@ -1545,9 +1543,8 @@ npm run test:verbose       # Verbose output
 
 - [README.md](../README.md) - Main documentation
 - [README_DEV.md](../README_DEV.md) - Developer guide
-- [migration.md](migration.md) - Migration plan
-- [to_do.md](to_do.md) - Task tracking
-- [authentication-flow.md](authentication-flow.md) - Authentication strategy flow diagram
+- [Authentication Flow](Authentication-Flow) - Authentication strategy flow diagram
+- [Refactoring Recommendations](Refactoring-Recommendations) - Open restructuring backlog
 
 ### Links
 
@@ -1557,5 +1554,5 @@ npm run test:verbose       # Verbose output
 
 ---
 
-**Document Version:** 4.0
-**Last Updated:** January 30, 2026
+**Document Version:** 4.1
+**Last Updated:** June 29, 2026
