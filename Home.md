@@ -9,8 +9,8 @@ Plugin integrating Roborock vacuum cleaners into the Matter ecosystem via Matter
 - [Code Structure](Code-Structure) — Full architecture overview, directory layout, module responsibilities, data flow, and design patterns
 - [Authentication Flow](Authentication-Flow) — Roborock auth flow with diagram (login, token refresh, 2FA)
 - [Service Area Update](Service-Area-Update) — Logic for `handleServiceAreaUpdate`, Matter attribute mapping, Apple Home display behavior
-- [Status Update Flow](../docs/status-update-flow.md) — Device status push vs polling, handler dispatch pipeline
-- [Room / Map Sync Flow](../docs/room-map-sync-flow.md) — Map and room fetch, push to Matter ServiceArea cluster
+- [Status Update Flow](Status-Update-Flow) — Device status push vs polling, handler dispatch pipeline
+- [Room / Map Sync Flow](Room-Map-Sync-Flow) — Map and room fetch, push to Matter ServiceArea cluster
 
 ---
 
