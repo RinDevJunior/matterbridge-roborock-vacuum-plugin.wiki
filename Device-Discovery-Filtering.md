@@ -77,10 +77,10 @@ Source: `src/platform/deviceRegistry.ts`
 
 The registry maintains two parallel `Map<string, T>` collections, both keyed by device `duid`:
 
-| Map | Type | Contents | Populated During |
-|---|---|---|---|
-| `devices` | `Map<string, Device>` | Raw cloud device data: specs, `localKey`, `pv`, scenes, home info | Discovery (`discoverDevices`) |
-| `robots` | `Map<string, RoborockVacuumCleaner>` | Matterbridge endpoints with Matter clusters | Configuration (`addDevice`) |
+| Map       | Type                                 | Contents                                                          | Populated During              |
+| --------- | ------------------------------------ | ----------------------------------------------------------------- | ----------------------------- |
+| `devices` | `Map<string, Device>`                | Raw cloud device data: specs, `localKey`, `pv`, scenes, home info | Discovery (`discoverDevices`) |
+| `robots`  | `Map<string, RoborockVacuumCleaner>` | Matterbridge endpoints with Matter clusters                       | Configuration (`addDevice`)   |
 
 ### Device vs. Robot
 

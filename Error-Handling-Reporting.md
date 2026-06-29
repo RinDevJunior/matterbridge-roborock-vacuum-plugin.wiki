@@ -10,22 +10,22 @@ Source: `src/model/VacuumStatus.ts`
 
 When the vacuum reports a non-zero error code, the plugin maps it to a standardized Matter `RvcOperationalState.ErrorState`. This allows Matter controllers (e.g. Apple Home) to display actionable error messages.
 
-| VacuumErrorCode(s) | Matter ErrorState |
-|---|---|
-| `LidarBlocked`, `CompassError`, `CliffSensorError`, `OpticalFlowSensorDirt`, `WallSensorDirty`, `CameraError`, `WallSensorError` | `NavigationSensorObscured` |
-| `BumperStuck`, `RobotTrapped`, `RobotTilted`, `VerticalBumperPressed`, `VibrariseJammed`, `RobotOnCarpet` | `Stuck` |
-| `WheelsSuspended`, `WheelsJammed` | `WheelsJammed` |
-| `MainBrushJammed`, `SideBrushJammed`, `SideBrushError`, `ClearBrushPositioningError`, `MoppingRollerJammed`, `MoppingRollerJammed2` | `BrushJammed` |
-| `NoDustbin`, `StrainerError`, `CleanAutoEmptyDock` | `DustBinMissing` |
-| `FilterBlocked` | `DustBinFull` |
-| `LowBattery` | `LowBattery` |
-| `ChargingError` | `UnableToStartOrResume` |
-| `DockNotConnectedToPower`, `ReturnToDockFail`, `DockLocatorError` | `FailedToFindChargingDock` |
-| `NogoZoneDetected`, `InvisibleWallDetected`, `CannotCrossCarpet` | `CannotReachTargetArea` |
+| VacuumErrorCode(s)                                                                                                                                                                                        | Matter ErrorState           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `LidarBlocked`, `CompassError`, `CliffSensorError`, `OpticalFlowSensorDirt`, `WallSensorDirty`, `CameraError`, `WallSensorError`                                                                          | `NavigationSensorObscured`  |
+| `BumperStuck`, `RobotTrapped`, `RobotTilted`, `VerticalBumperPressed`, `VibrariseJammed`, `RobotOnCarpet`                                                                                                 | `Stuck`                     |
+| `WheelsSuspended`, `WheelsJammed`                                                                                                                                                                         | `WheelsJammed`              |
+| `MainBrushJammed`, `SideBrushJammed`, `SideBrushError`, `ClearBrushPositioningError`, `MoppingRollerJammed`, `MoppingRollerJammed2`                                                                       | `BrushJammed`               |
+| `NoDustbin`, `StrainerError`, `CleanAutoEmptyDock`                                                                                                                                                        | `DustBinMissing`            |
+| `FilterBlocked`                                                                                                                                                                                           | `DustBinFull`               |
+| `LowBattery`                                                                                                                                                                                              | `LowBattery`                |
+| `ChargingError`                                                                                                                                                                                           | `UnableToStartOrResume`     |
+| `DockNotConnectedToPower`, `ReturnToDockFail`, `DockLocatorError`                                                                                                                                         | `FailedToFindChargingDock`  |
+| `NogoZoneDetected`, `InvisibleWallDetected`, `CannotCrossCarpet`                                                                                                                                          | `CannotReachTargetArea`     |
 | `InternalError`, `TemperatureProtection`, `CleanCarouselException`, `FanError`, `BatteryError`, `AutoEmptyDockVoltage`, `AudioError`, `MoppingRollerNotLowered`, `SinkStrainerHoare`, `CheckCleanCarouse` | `UnableToCompleteOperation` |
-| `ClearWaterBoxHoare`, `ClearBrushInstalledProperly`, `FilterScreenException`, `UpWaterException`, `WaterCarriageDrop` | `WaterTankMissing` |
-| `ClearWaterTankEmpty` | `WaterTankEmpty` |
-| `DirtyWaterBoxHoare`, `DrainWaterException`, `CleanCarouselWaterFull` | `DirtyWaterTankFull` |
+| `ClearWaterBoxHoare`, `ClearBrushInstalledProperly`, `FilterScreenException`, `UpWaterException`, `WaterCarriageDrop`                                                                                     | `WaterTankMissing`          |
+| `ClearWaterTankEmpty`                                                                                                                                                                                     | `WaterTankEmpty`            |
+| `DirtyWaterBoxHoare`, `DrainWaterException`, `CleanCarouselWaterFull`                                                                                                                                     | `DirtyWaterTankFull`        |
 
 ---
 
@@ -35,39 +35,39 @@ Source: `src/model/DockStationStatus.ts`
 
 For devices with an auto-empty dock, the dock reports status as a bitmask integer. Each 2-bit field encodes a status:
 
-| Bits | Field | Values |
-|---|---|---|
-| 0–1 | `isUpdownWaterReady` | 0=Unknown, 1=Error, 2=OK |
-| 2–3 | `clearWaterBoxStatus` | 0=Unknown, 1=Error, 2=OK |
-| 4–5 | `dirtyWaterBoxStatus` | 0=Unknown, 1=Error, 2=OK |
-| 6–7 | `dustBagStatus` | 0=Unknown, 1=Error, 2=OK |
-| 8–9 | `waterBoxFilterStatus` | 0=Unknown, 1=Error, 2=OK |
-| 10–11 | `cleanFluidStatus` | 0=Unknown, 1=Error, 2=OK |
+| Bits  | Field                  | Values                   |
+| ----- | ---------------------- | ------------------------ |
+| 0–1   | `isUpdownWaterReady`   | 0=Unknown, 1=Error, 2=OK |
+| 2–3   | `clearWaterBoxStatus`  | 0=Unknown, 1=Error, 2=OK |
+| 4–5   | `dirtyWaterBoxStatus`  | 0=Unknown, 1=Error, 2=OK |
+| 6–7   | `dustBagStatus`        | 0=Unknown, 1=Error, 2=OK |
+| 8–9   | `waterBoxFilterStatus` | 0=Unknown, 1=Error, 2=OK |
+| 10–11 | `cleanFluidStatus`     | 0=Unknown, 1=Error, 2=OK |
 
 `getMatterOperationalError()` reads these fields in priority order and returns the first matching `ErrorState`:
 
-| Priority | Field | ErrorState |
-|---|---|---|
-| 1 (highest) | `cleanFluidStatus` error | `WaterTankMissing` |
-| 2 | `waterBoxFilterStatus` error | `WaterTankLidOpen` |
-| 3 | `dustBagStatus` error | `DustBinFull` |
-| 4 | `dirtyWaterBoxStatus` error | `DirtyWaterTankFull` |
-| 5 (lowest) | `clearWaterBoxStatus` error | `WaterTankEmpty` |
+| Priority    | Field                        | ErrorState           |
+| ----------- | ---------------------------- | -------------------- |
+| 1 (highest) | `cleanFluidStatus` error     | `WaterTankMissing`   |
+| 2           | `waterBoxFilterStatus` error | `WaterTankLidOpen`   |
+| 3           | `dustBagStatus` error        | `DustBinFull`        |
+| 4           | `dirtyWaterBoxStatus` error  | `DirtyWaterTankFull` |
+| 5 (lowest)  | `clearWaterBoxStatus` error  | `WaterTankEmpty`     |
 
 ---
 
 ## DockErrorCode → ErrorState Mapping
 
-| DockErrorCode | ErrorState |
-|---|---|
-| `WaterEmpty` | `WaterTankEmpty` |
-| `DuctBlockage` | `DustBinFull` |
-| `WasteWaterTankFull`, `CleaningTankFullOrBlocked` | `DirtyWaterTankFull` |
-| `MaintenanceBrushJammed` | `BrushJammed` |
-| `DirtyTankLatchOpen` | `DirtyWaterTankMissing` |
-| `NoDustbin` | `DustBinMissing` |
-| `None` | `NoError` |
-| *(any other)* | `UnableToCompleteOperation` |
+| DockErrorCode                                     | ErrorState                  |
+| ------------------------------------------------- | --------------------------- |
+| `WaterEmpty`                                      | `WaterTankEmpty`            |
+| `DuctBlockage`                                    | `DustBinFull`               |
+| `WasteWaterTankFull`, `CleaningTankFullOrBlocked` | `DirtyWaterTankFull`        |
+| `MaintenanceBrushJammed`                          | `BrushJammed`               |
+| `DirtyTankLatchOpen`                              | `DirtyWaterTankMissing`     |
+| `NoDustbin`                                       | `DustBinMissing`            |
+| `None`                                            | `NoError`                   |
+| _(any other)_                                     | `UnableToCompleteOperation` |
 
 ---
 
@@ -110,11 +110,11 @@ The plugin optionally sends email alerts when communication with a device is int
 - **Trigger**: fires on `DisconnectNotificationListener` events (MQTT client or local TCP client disconnection).
 - **Startup test**: if email notifications are enabled, a test email is sent during `onConfigure` to verify SMTP connectivity before any real disconnect occurs.
 
-| Config Key | Default | Description |
-|---|---|---|
-| `smtpHost` | — | SMTP server hostname |
-| `smtpPort` | `587` | SMTP port |
-| `smtpSecure` | `false` | Use TLS (`true`) or STARTTLS (`false`) |
-| `smtpUser` | — | SMTP authentication username |
-| `smtpPassword` | — | SMTP authentication password |
-| `recipient` | — | Email address to receive notifications |
+| Config Key     | Default | Description                            |
+| -------------- | ------- | -------------------------------------- |
+| `smtpHost`     | —       | SMTP server hostname                   |
+| `smtpPort`     | `587`   | SMTP port                              |
+| `smtpSecure`   | `false` | Use TLS (`true`) or STARTTLS (`false`) |
+| `smtpUser`     | —       | SMTP authentication username           |
+| `smtpPassword` | —       | SMTP authentication password           |
+| `recipient`    | —       | Email address to receive notifications |

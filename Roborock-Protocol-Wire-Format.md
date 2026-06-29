@@ -8,16 +8,16 @@ This page documents the binary wire format used by Roborock devices, including t
 
 All protocol versions share the same header layout (big-endian):
 
-| Field | Size | Description |
-|---|---|---|
-| `version` | 3 bytes (ASCII) | Protocol version identifier: `"1.0"`, `"A01"`, `"B01"`, or `"L01"` |
-| `seq` | uint32 | Sequence number, incremented per request |
-| `nonce` | uint32 | Random nonce for this message |
-| `timestamp` | uint32 | Unix timestamp (seconds) |
-| `protocol` | uint16 | Maps to `Protocol` enum (see below) |
-| `payloadLen` | uint16 | Length of the encrypted payload in bytes |
-| `payload` | bytes | Encrypted payload (length = `payloadLen`) |
-| `crc32` | uint32 | CRC32 checksum over all preceding bytes |
+| Field        | Size            | Description                                                        |
+| ------------ | --------------- | ------------------------------------------------------------------ |
+| `version`    | 3 bytes (ASCII) | Protocol version identifier: `"1.0"`, `"A01"`, `"B01"`, or `"L01"` |
+| `seq`        | uint32          | Sequence number, incremented per request                           |
+| `nonce`      | uint32          | Random nonce for this message                                      |
+| `timestamp`  | uint32          | Unix timestamp (seconds)                                           |
+| `protocol`   | uint16          | Maps to `Protocol` enum (see below)                                |
+| `payloadLen` | uint16          | Length of the encrypted payload in bytes                           |
+| `payload`    | bytes           | Encrypted payload (length = `payloadLen`)                          |
+| `crc32`      | uint32          | CRC32 checksum over all preceding bytes                            |
 
 Total fixed-length portion (excluding payload): 15 bytes of header fields + 4 bytes CRC32.
 
@@ -27,22 +27,22 @@ Total fixed-length portion (excluding payload): 15 bytes of header fields + 4 by
 
 Source: `src/roborockCommunication/models/protocol.ts`
 
-| Value | Name | Direction |
-|---|---|---|
-| 0 | `hello_request` | Device → plugin |
-| 1 | `hello_response` | Plugin → device |
-| 2 | `ping_request` | Plugin → device |
-| 3 | `ping_response` | Device → plugin |
-| 4 | `general_request` | Bidirectional |
-| 5 | `general_response` | Bidirectional |
-| 101 | `rpc_request` | Plugin → device |
-| 102 | `rpc_response` | Device → plugin |
-| 121 | `status_update` | Device → plugin |
-| 122 | `battery` | Device → plugin |
-| 123 | `suction_power` | Device → plugin |
-| 124 | `water_box_mode` | Device → plugin |
-| 301 | `map_response` | Device → plugin |
-| 500 | `device_status_ota` | Device → plugin |
+| Value | Name                | Direction       |
+| ----- | ------------------- | --------------- |
+| 0     | `hello_request`     | Device → plugin |
+| 1     | `hello_response`    | Plugin → device |
+| 2     | `ping_request`      | Plugin → device |
+| 3     | `ping_response`     | Device → plugin |
+| 4     | `general_request`   | Bidirectional   |
+| 5     | `general_response`  | Bidirectional   |
+| 101   | `rpc_request`       | Plugin → device |
+| 102   | `rpc_response`      | Device → plugin |
+| 121   | `status_update`     | Device → plugin |
+| 122   | `battery`           | Device → plugin |
+| 123   | `suction_power`     | Device → plugin |
+| 124   | `water_box_mode`    | Device → plugin |
+| 301   | `map_response`      | Device → plugin |
+| 500   | `device_status_ota` | Device → plugin |
 
 ---
 
@@ -89,12 +89,12 @@ Source: `src/roborockCommunication/protocol/dispatcher/dispatcherFactory.ts`
 
 The correct dispatcher is chosen based on the protocol version (`pv`) stored on the device and the device model suffix:
 
-| Condition | Dispatcher |
-|---|---|
-| `pv = "1.0"` | `V10MessageDispatcher` |
-| `pv = "L01"` | `V10MessageDispatcher` |
+| Condition                         | Dispatcher             |
+| --------------------------------- | ---------------------- |
+| `pv = "1.0"`                      | `V10MessageDispatcher` |
+| `pv = "L01"`                      | `V10MessageDispatcher` |
 | `pv = "B01"` + model suffix `ss*` | `Q10MessageDispatcher` |
-| `pv = "B01"` + model suffix `sc*` | `Q7MessageDispatcher` |
+| `pv = "B01"` + model suffix `sc*` | `Q7MessageDispatcher`  |
 
 V10 uses named JSON-RPC method calls. B01 dispatchers use numeric DPS keys instead of method names.
 
@@ -120,12 +120,12 @@ Source: `src/roborockCommunication/protocol/serializers/messageSerializerFactory
 
 `MessageSerializerFactory` selects the serializer based on protocol version string:
 
-| Protocol | Serializer | Encryption |
-|---|---|---|
-| `"1.0"` | `V01Serializer` | AES-128-ECB (see Encryption Per Protocol Version) |
-| `"A01"` | `A01Serializer` | A01 variant |
-| `"B01"` | `B01Serializer` | AES-128-CBC (see Encryption Per Protocol Version) |
-| `"L01"` | `L01Serializer` | AES-256-GCM (see Encryption Per Protocol Version) |
+| Protocol | Serializer      | Encryption                                        |
+| -------- | --------------- | ------------------------------------------------- |
+| `"1.0"`  | `V01Serializer` | AES-128-ECB (see Encryption Per Protocol Version) |
+| `"A01"`  | `A01Serializer` | A01 variant                                       |
+| `"B01"`  | `B01Serializer` | AES-128-CBC (see Encryption Per Protocol Version) |
+| `"L01"`  | `L01Serializer` | AES-256-GCM (see Encryption Per Protocol Version) |
 
 Encryption details for each serializer are documented in [Encryption Per Protocol Version](#encryption-per-protocol-version).
 

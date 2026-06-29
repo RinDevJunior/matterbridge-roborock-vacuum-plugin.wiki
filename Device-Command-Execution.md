@@ -28,14 +28,14 @@ Source: `src/types/roborockVacuumCleaner.ts`
 
 `RoborockVacuumCleaner` extends `RoboticVacuumCleaner` (the Matterbridge base class). During device configuration, command handlers are wired via `robot.configureHandler(behaviorHandler)`:
 
-| Matter Command | Forwarded As |
-|---|---|
+| Matter Command          | Forwarded As                                              |
+| ----------------------- | --------------------------------------------------------- |
 | `changeToMode(newMode)` | `behaviorHandler.executeCommand(CHANGE_TO_MODE, newMode)` |
-| `selectAreas(newAreas)` | `behaviorHandler.executeCommand(SELECT_AREAS, areas)` |
-| `pause` | `behaviorHandler.executeCommand(PAUSE)` |
-| `resume` | `behaviorHandler.executeCommand(RESUME)` |
-| `goHome` | `behaviorHandler.executeCommand(GO_HOME)` |
-| `stop` | `behaviorHandler.executeCommand(STOP)` |
+| `selectAreas(newAreas)` | `behaviorHandler.executeCommand(SELECT_AREAS, areas)`     |
+| `pause`                 | `behaviorHandler.executeCommand(PAUSE)`                   |
+| `resume`                | `behaviorHandler.executeCommand(RESUME)`                  |
+| `goHome`                | `behaviorHandler.executeCommand(GO_HOME)`                 |
+| `stop`                  | `behaviorHandler.executeCommand(STOP)`                    |
 
 ---
 
@@ -52,6 +52,7 @@ Source: `src/behaviors/BehaviorDeviceGeneric.ts:38-47`
 Source: `src/share/behaviorFactory.ts`
 
 The `CHANGE_TO_MODE` handler:
+
 1. Looks up the activity label from `runModeMap[newMode]` or `config.cleanModes[newMode]`.
 2. Calls `config.registry.handle(duid, newMode, activity, context)` — delegates to `ModeHandlerRegistry`.
 
@@ -67,14 +68,14 @@ The registry holds an ordered list of `ModeHandler` implementations. When `handl
 
 Handlers are registered in priority order:
 
-| Handler | Condition |
-|---|---|
-| `CleaningModeHandler` | activity = "Cleaning" |
-| `GoVacationHandler` | mode = 99 |
-| `SmartPlanHandler` | device supports SmartPlan and mode = 4 |
-| `DefaultCleanModeHandler` | clean mode change (default) |
-| `PresetCleanModeHandler` | preset-specific logic |
-| `CustomCleanModeHandler` | custom mode parameter overrides |
+| Handler                   | Condition                              |
+| ------------------------- | -------------------------------------- |
+| `CleaningModeHandler`     | activity = "Cleaning"                  |
+| `GoVacationHandler`       | mode = 99                              |
+| `SmartPlanHandler`        | device supports SmartPlan and mode = 4 |
+| `DefaultCleanModeHandler` | clean mode change (default)            |
+| `PresetCleanModeHandler`  | preset-specific logic                  |
+| `CustomCleanModeHandler`  | custom mode parameter overrides        |
 
 ---
 
@@ -82,13 +83,13 @@ Handlers are registered in priority order:
 
 Each handler translates the abstract command into a concrete `RoborockService` call:
 
-| Handler | Service Call | Wire Command |
-|---|---|---|
-| `CleaningModeHandler` | `roborockService.startClean(duid)` | `{ type: 'global' }` → `app_start` |
-| `DefaultCleanModeHandler` | `roborockService.changeCleanMode(duid, setting)` | `set_custom_mode` or DPS equivalent |
-| `GoVacationHandler` | `roborockService.stopAndGoHome(duid)` | `app_charge` |
-| Room cleaning | `roborockService.startRoomCleaning(duid, roomIds, 1)` | `app_segment_clean` |
-| Routine | `iotApi.startScene(routineId)` | HTTP POST `user/scene/{id}/execute` |
+| Handler                   | Service Call                                          | Wire Command                        |
+| ------------------------- | ----------------------------------------------------- | ----------------------------------- |
+| `CleaningModeHandler`     | `roborockService.startClean(duid)`                    | `{ type: 'global' }` → `app_start`  |
+| `DefaultCleanModeHandler` | `roborockService.changeCleanMode(duid, setting)`      | `set_custom_mode` or DPS equivalent |
+| `GoVacationHandler`       | `roborockService.stopAndGoHome(duid)`                 | `app_charge`                        |
+| Room cleaning             | `roborockService.startRoomCleaning(duid, roomIds, 1)` | `app_segment_clean`                 |
+| Routine                   | `iotApi.startScene(routineId)`                        | HTTP POST `user/scene/{id}/execute` |
 
 ### CleanCommand / CleanSelection Discriminated Unions
 
@@ -121,11 +122,11 @@ Source: `src/services/messageRoutingService.ts`
 
 Three dispatcher implementations handle protocol differences:
 
-| Dispatcher | Protocol | Command Style |
-|---|---|---|
-| `V10MessageDispatcher` | `pv = "1.0"` or `"L01"` | Named RPC methods: `app_start`, `app_pause`, `app_resume`, `app_charge`, `app_stop`, `app_segment_clean`, `set_custom_mode`, `set_water_box_custom_mode`, `set_mop_mode` |
-| `Q7MessageDispatcher` | `pv = "B01"`, model suffix `sc*` | B01 protocol DPS keys (numeric) rather than named RPC methods |
-| `Q10MessageDispatcher` | `pv = "B01"`, model suffix `ss*` | B01 protocol DPS keys |
+| Dispatcher             | Protocol                         | Command Style                                                                                                                                                            |
+| ---------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `V10MessageDispatcher` | `pv = "1.0"` or `"L01"`          | Named RPC methods: `app_start`, `app_pause`, `app_resume`, `app_charge`, `app_stop`, `app_segment_clean`, `set_custom_mode`, `set_water_box_custom_mode`, `set_mop_mode` |
+| `Q7MessageDispatcher`  | `pv = "B01"`, model suffix `sc*` | B01 protocol DPS keys (numeric) rather than named RPC methods                                                                                                            |
+| `Q10MessageDispatcher` | `pv = "B01"`, model suffix `ss*` | B01 protocol DPS keys                                                                                                                                                    |
 
 ---
 
@@ -147,6 +148,7 @@ The routing decision for each outbound message:
 ## Step 9 — Wire Serialization
 
 `AbstractClient.sendInternal`:
+
 1. Calls `serializer.serialize(duid, request)` → produces an encrypted binary frame.
 2. The frame format: version header + sequence + nonce + timestamp + protocol + payload length + encrypted payload + CRC32.
 3. Sent via:

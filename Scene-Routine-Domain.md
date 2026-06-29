@@ -37,9 +37,9 @@ interface SceneParam {
 
 It is important to distinguish the two concepts:
 
-| Concept | Definition | Source |
-|---|---|---|
-| **Room** | A physical map segment (a named area on the vacuum's floor map) | Roborock app map editor |
+| Concept   | Definition                                                          | Source                            |
+| --------- | ------------------------------------------------------------------- | --------------------------------- |
+| **Room**  | A physical map segment (a named area on the vacuum's floor map)     | Roborock app map editor           |
 | **Scene** | A multi-step automation routine with settings and optional schedule | Roborock app scene/routine editor |
 
 Rooms have physical coordinates on the map. Scenes are abstract workflows with no inherent map coordinates.
@@ -55,11 +55,11 @@ Scenes are exposed to Matter controllers via the `ServiceArea` cluster as select
 1. Filters scenes for `enabled = true` with a non-empty `name`.
 2. Maps each to a `ServiceArea.Area`:
 
-| Scene Field | Area Field | Notes |
-|---|---|---|
-| `id` | `areaId = SCENE_AREA_ID_MIN + routine.id` | Offset of 5000 to avoid collision with room IDs |
-| — | `mapId = null` | Not tied to a physical map |
-| `name` | `areaInfo.locationInfo.locationName` | Displayed as the area label in Matter controllers |
+| Scene Field | Area Field                                | Notes                                             |
+| ----------- | ----------------------------------------- | ------------------------------------------------- |
+| `id`        | `areaId = SCENE_AREA_ID_MIN + routine.id` | Offset of 5000 to avoid collision with room IDs   |
+| —           | `mapId = null`                            | Not tied to a physical map                        |
+| `name`      | `areaInfo.locationInfo.locationName`      | Displayed as the area label in Matter controllers |
 
 3. A special map entry `{ mapId: 999, name: 'Routine' }` is added to the supported maps list. This groups all routines under a single "Routine" pseudo-map in controllers that group areas by map.
 

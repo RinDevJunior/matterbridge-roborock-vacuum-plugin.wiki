@@ -20,15 +20,15 @@ Function signature: `decodeFeatureSet(featureSet?: string, newFeatureSet?: strin
 
 Source: `src/share/featureSetDecoder.ts`
 
-| Group | Source field | Flag count | Domain |
-|---|---|---|---|
-| A | Lower 32 bits of `featureSet` | 25 | Map edit, video, smart scenes, mop paths, carpet, dust collection |
-| B | Upper 32 bits of `featureSet` | 17 | Smart floor, furniture, room tags, backup maps |
-| C | Last 8 hex chars of `newFeatureSet` | 27 | Volume control, clean estimate, stuck zones, incremental map |
-| D | Nibble-index extraction from `newFeatureSet` | 60+ | 2-key video, dirty replenish, smart clean mode, clean-then-mop, Matter support |
-| E | `robot_features` (requires `APP_GET_INIT_STATUS`) | 7 | Always `false` in this decoder |
-| F | `model_whitelist/blacklist` | 10 | Always `false` in this decoder |
-| G | `product_features` | 8 | Always `false` in this decoder |
+| Group | Source field                                      | Flag count | Domain                                                                         |
+| ----- | ------------------------------------------------- | ---------- | ------------------------------------------------------------------------------ |
+| A     | Lower 32 bits of `featureSet`                     | 25         | Map edit, video, smart scenes, mop paths, carpet, dust collection              |
+| B     | Upper 32 bits of `featureSet`                     | 17         | Smart floor, furniture, room tags, backup maps                                 |
+| C     | Last 8 hex chars of `newFeatureSet`               | 27         | Volume control, clean estimate, stuck zones, incremental map                   |
+| D     | Nibble-index extraction from `newFeatureSet`      | 60+        | 2-key video, dirty replenish, smart clean mode, clean-then-mop, Matter support |
+| E     | `robot_features` (requires `APP_GET_INIT_STATUS`) | 7          | Always `false` in this decoder                                                 |
+| F     | `model_whitelist/blacklist`                       | 10         | Always `false` in this decoder                                                 |
+| G     | `product_features`                                | 8          | Always `false` in this decoder                                                 |
 
 > Groups E, F, and G require data sources not available to `decodeFeatureSet` (device RPC call and model-specific data). They always decode to `false`. See the `featureSet / newFeatureSet` section of `.claude/memory.md` for the Python reference.
 
@@ -38,10 +38,10 @@ Source: `src/share/featureSetDecoder.ts`
 
 Source: `src/share/featureSetDecoder.ts` (Group D), `src/behaviors/roborock.vacuum/core/deviceCapabilityRegistry.ts`
 
-| Flag | Bit index | Effect |
-|---|---|---|
-| `is_smart_clean_mode_set_supported` | 55 | Enables SmartPlan (mode 4) via `hasSmartPlan()` |
-| `is_clean_then_mop_mode_supported` | 93 | Enables VacFollowedByMop (mode 11) via `getExtraModes()` |
+| Flag                                | Bit index | Effect                                                   |
+| ----------------------------------- | --------- | -------------------------------------------------------- |
+| `is_smart_clean_mode_set_supported` | 55        | Enables SmartPlan (mode 4) via `hasSmartPlan()`          |
+| `is_clean_then_mop_mode_supported`  | 93        | Enables VacFollowedByMop (mode 11) via `getExtraModes()` |
 
 See [Clean Mode Domain](Clean-Mode-Domain) for the full list of mode IDs and `CleanModeConfig` shape.
 
@@ -53,12 +53,12 @@ Source: `src/behaviors/roborock.vacuum/core/deviceCapabilityRegistry.ts`
 
 The registry is **feature-flag-driven** — no static model-string lookup is used for clean mode selection.
 
-| Function | Signature | Behaviour |
-|---|---|---|
-| `getExtraModes` | `(model, featureSet?, newFeatureSet?): CleanModeConfig[]` | Returns `[vacFollowedByMopModeConfig]` if `is_clean_then_mop_mode_supported`; returns `[]` if no feature context provided |
-| `hasSmartPlan` | `(model, featureSet?, newFeatureSet?): boolean` | Returns `features.is_smart_clean_mode_set_supported`; `model` parameter is unused |
-| `getAllModesForDevice` | `(model, featureSet?, newFeatureSet?): CleanModeConfig[]` | Returns `[...extraModes, ...baseCleanModeConfigs]` |
-| `getAllKnownModeConfigs` | `(): CleanModeConfig[]` | Full deduplicated mode list; used for label lookups when model is unavailable |
+| Function                 | Signature                                                 | Behaviour                                                                                                                 |
+| ------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `getExtraModes`          | `(model, featureSet?, newFeatureSet?): CleanModeConfig[]` | Returns `[vacFollowedByMopModeConfig]` if `is_clean_then_mop_mode_supported`; returns `[]` if no feature context provided |
+| `hasSmartPlan`           | `(model, featureSet?, newFeatureSet?): boolean`           | Returns `features.is_smart_clean_mode_set_supported`; `model` parameter is unused                                         |
+| `getAllModesForDevice`   | `(model, featureSet?, newFeatureSet?): CleanModeConfig[]` | Returns `[...extraModes, ...baseCleanModeConfigs]`                                                                        |
+| `getAllKnownModeConfigs` | `(): CleanModeConfig[]`                                   | Full deduplicated mode list; used for label lookups when model is unavailable                                             |
 
 ---
 

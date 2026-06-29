@@ -30,12 +30,12 @@ These small utility modules translate raw device values into Matter cluster valu
 
 Maps the `region` config string to the base Roborock API URL:
 
-| Region | Base URL |
-|---|---|
-| `US` | `https://aiot2-...` |
-| `EU` | `https://aiot2-...eu...` |
-| `CN` | `https://aiot2-...cn...` |
-| `RU` | `https://aiot2-...ru...` |
+| Region | Base URL                 |
+| ------ | ------------------------ |
+| `US`   | `https://aiot2-...`      |
+| `EU`   | `https://aiot2-...eu...` |
+| `CN`   | `https://aiot2-...cn...` |
+| `RU`   | `https://aiot2-...ru...` |
 
 ---
 
@@ -51,36 +51,36 @@ The resolver implements a **48-row priority matrix** with three tiers:
 
 These statuses produce a fixed state regardless of any other flags:
 
-| Status | Result |
-|---|---|
-| `Sleeping` | Idle run mode, Idle operational state |
-| `Idle` | Idle run mode, Idle operational state |
-| `InError` | Error operational state |
-| `ChargingError` | Error operational state |
+| Status                  | Result                                        |
+| ----------------------- | --------------------------------------------- |
+| `Sleeping`              | Idle run mode, Idle operational state         |
+| `Idle`                  | Idle run mode, Idle operational state         |
+| `InError`               | Error operational state                       |
+| `ChargingError`         | Error operational state                       |
 | `EmptyingDustContainer` | Cleaning run mode, specific operational state |
-| `WashingTheMop` | Cleaning run mode |
-| `GoingToWashTheMop` | SeekingCharger |
-| `Mapping` | Mapping run mode |
+| `WashingTheMop`         | Cleaning run mode                             |
+| `GoingToWashTheMop`     | SeekingCharger                                |
+| `Mapping`               | Mapping run mode                              |
 
 ### Tier 2 — Cleaning Status Special Overrides
 
 When the status is any cleaning variant, secondary flags take precedence:
 
-| Flag | Overrides To |
-|---|---|
-| `isLocating` or `isExploring` | `UpdatingMaps` |
-| `inWarmup` | `CleaningMop` |
-| `inReturning` | `SeekingCharger` |
+| Flag                          | Overrides To     |
+| ----------------------------- | ---------------- |
+| `isLocating` or `isExploring` | `UpdatingMaps`   |
+| `inWarmup`                    | `CleaningMop`    |
+| `inReturning`                 | `SeekingCharger` |
 
 ### Tier 3 — Modifier Priority Chain
 
 Applied after Tier 2 for remaining cases:
 
-| Modifier | Result |
-|---|---|
-| `inReturning` | `SeekingCharger` |
-| `isExploring` | Mapping run mode |
-| `inFreshState` (Charging only) | Idle / Docked |
+| Modifier                       | Result           |
+| ------------------------------ | ---------------- |
+| `inReturning`                  | `SeekingCharger` |
+| `isExploring`                  | Mapping run mode |
+| `inFreshState` (Charging only) | Idle / Docked    |
 
 > **Note**: `stateResolver` is used only for **V1/V10 devices**. B01 devices (Q7/Q10) use direct status-to-state mapping in `B01StatusListener` and do not go through this matrix.
 
@@ -94,15 +94,15 @@ Source: `src/services/areaManagementService.ts`
 
 **Initialization**: created by `ServiceContainer`, injected into `ConnectionService` and `MapInfoListener`.
 
-| Method | Description |
-|---|---|
-| `setSupportedAreas(duid, areas)` | Writes room list to Matter `ServiceArea` cluster (via `areasListener` callback) |
-| `setSupportedMaps(duid, maps)` | Writes map list to `ServiceArea` cluster |
-| `getMapInfo(duid)` | Fetches and caches current map info; returns `MapInfo \| undefined` |
-| `getRoomMap(duid, activeMap)` | Fetches raw room mapping; returns `RawRoomMappingData \| undefined` |
-| `startPeriodicRefresh(duid, intervalMs?)` | Starts 5-minute (default) refresh interval for room/map data |
-| `stopPeriodicRefresh(duid)` | Clears the refresh interval |
-| `clearAll()` | Wipes all in-memory area data and stops all refresh timers |
+| Method                                    | Description                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `setSupportedAreas(duid, areas)`          | Writes room list to Matter `ServiceArea` cluster (via `areasListener` callback) |
+| `setSupportedMaps(duid, maps)`            | Writes map list to `ServiceArea` cluster                                        |
+| `getMapInfo(duid)`                        | Fetches and caches current map info; returns `MapInfo \| undefined`             |
+| `getRoomMap(duid, activeMap)`             | Fetches raw room mapping; returns `RawRoomMappingData \| undefined`             |
+| `startPeriodicRefresh(duid, intervalMs?)` | Starts 5-minute (default) refresh interval for room/map data                    |
+| `stopPeriodicRefresh(duid)`               | Clears the refresh interval                                                     |
+| `clearAll()`                              | Wipes all in-memory area data and stops all refresh timers                      |
 
 **Callback registration**: `registerAreasListener(duid, callback)` registers a callback fired on every `setSupportedAreas` call. This callback writes the updated room and map lists to the Matter `ServiceArea` cluster attributes.
 
@@ -119,13 +119,13 @@ Source: `src/share/matterStateNames.ts`
 
 Pure lookup functions that convert numeric cluster values to human-readable strings for log output:
 
-| Function | Returns |
-|---|---|
-| `getRunModeName(mode)` | Name for a `RvcRunMode` number |
-| `getOperationalStateName(state)` | Name for a `RvcOperationalState` value |
-| `getCleanModeName(mode)` | Name for a `RvcCleanMode` number |
+| Function                         | Returns                                            |
+| -------------------------------- | -------------------------------------------------- |
+| `getRunModeName(mode)`           | Name for a `RvcRunMode` number                     |
+| `getOperationalStateName(state)` | Name for a `RvcOperationalState` value             |
+| `getCleanModeName(mode)`         | Name for a `RvcCleanMode` number                   |
 | `getOperationalErrorName(error)` | Name for an `RvcOperationalState.ErrorState` value |
-| `getRunModeNameV2(mode)` | Alternate run mode name lookup |
+| `getRunModeNameV2(mode)`         | Alternate run mode name lookup                     |
 
 `getAllKnownModeConfigs()` is called once at module load time to build a static lookup table used by these functions.
 
@@ -171,15 +171,15 @@ Source: `src/services/serviceContainer.ts`
 
 `ServiceContainer` is the composition root of the plugin's service layer. It wires all services together at construction time:
 
-| Service | Responsibility |
-|---|---|
-| `ClientManager` | Owns `ClientRouter` lifecycle; one instance per `UserData` |
-| `MessageRoutingService` | Routes commands to the correct `AbstractMessageDispatcher` per device |
-| `AreaManagementService` | Manages room/map data and notifies endpoints on changes |
-| `ConnectionService` | Orchestrates device registration and MQTT/local connection setup |
-| `PollingService` | Manages local polling intervals per device |
-| `DeviceManagementService` | Fetches device/home data from the Roborock cloud API |
-| `AuthenticationCoordinator` | Manages the Roborock authentication lifecycle |
+| Service                     | Responsibility                                                        |
+| --------------------------- | --------------------------------------------------------------------- |
+| `ClientManager`             | Owns `ClientRouter` lifecycle; one instance per `UserData`            |
+| `MessageRoutingService`     | Routes commands to the correct `AbstractMessageDispatcher` per device |
+| `AreaManagementService`     | Manages room/map data and notifies endpoints on changes               |
+| `ConnectionService`         | Orchestrates device registration and MQTT/local connection setup      |
+| `PollingService`            | Manages local polling intervals per device                            |
+| `DeviceManagementService`   | Fetches device/home data from the Roborock cloud API                  |
+| `AuthenticationCoordinator` | Manages the Roborock authentication lifecycle                         |
 
 `RoborockService` is a **facade** over `ServiceContainer` — all plugin code (module, deviceConfigurator, platformRunner) calls `RoborockService` methods, which delegate to the appropriate service internally.
 

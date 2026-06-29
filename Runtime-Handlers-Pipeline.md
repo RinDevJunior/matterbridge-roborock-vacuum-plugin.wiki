@@ -8,15 +8,15 @@
 
 Source: `src/runtimes/handlers/`
 
-| File | Function(s) | Payload type |
-|---|---|---|
-| `deviceStateHandler.ts` | `handleDeviceStatusUpdate` | `StatusChangeMessage` |
-| `deviceStateHandler.ts` | `handleDeviceStatusSimpleUpdate` | `{ duid, status: OperationStatusCode }` |
-| `batteryStateHandler.ts` | `handleBatteryUpdate` | `BatteryMessage` |
-| `errorStateHandler.ts` | `handleErrorOccurred` | `DeviceErrorMessage` |
-| `cleanModeHandler.ts` | `handleCleanModeUpdate` | `CleanModeSetting` |
-| `serviceAreaHandler.ts` | `handleServiceAreaUpdate` | `ServiceAreaUpdateMessage` |
-| `serviceAreaHandler.ts` | `handleActiveMapChanged` | `{ duid, mapId: number }` |
+| File                     | Function(s)                      | Payload type                            |
+| ------------------------ | -------------------------------- | --------------------------------------- |
+| `deviceStateHandler.ts`  | `handleDeviceStatusUpdate`       | `StatusChangeMessage`                   |
+| `deviceStateHandler.ts`  | `handleDeviceStatusSimpleUpdate` | `{ duid, status: OperationStatusCode }` |
+| `batteryStateHandler.ts` | `handleBatteryUpdate`            | `BatteryMessage`                        |
+| `errorStateHandler.ts`   | `handleErrorOccurred`            | `DeviceErrorMessage`                    |
+| `cleanModeHandler.ts`    | `handleCleanModeUpdate`          | `CleanModeSetting`                      |
+| `serviceAreaHandler.ts`  | `handleServiceAreaUpdate`        | `ServiceAreaUpdateMessage`              |
+| `serviceAreaHandler.ts`  | `handleActiveMapChanged`         | `{ duid, mapId: number }`               |
 
 ---
 
