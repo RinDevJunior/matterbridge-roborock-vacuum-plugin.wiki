@@ -24,7 +24,7 @@ listeners/
     ├── b01StatusListener.ts            B01/Q7/Q10 device status push
     ├── mapInfoListener.ts              Map and room data (V1, Q7, Q10, binary)
     ├── connectionStateListener.ts      Reconnect / heartbeat management
-    ├── disconnectNotificationListener.ts  Email notification on disconnect
+    ├── disconnectNotificationListener.ts  Email notification on connection events
     ├── deviceStatusListener.ts         Supplemental device status
     ├── helloResponseListener.ts        Local TCP handshake (nonce capture)
     └── mapResponseListener.ts          Raw map binary handler

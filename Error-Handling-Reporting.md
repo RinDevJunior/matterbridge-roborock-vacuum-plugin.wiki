@@ -102,13 +102,13 @@ Errors are surfaced at two levels:
 
 Source: `src/services/emailNotificationService.ts`
 
-The plugin optionally sends email alerts when communication with a device is interrupted.
+The plugin optionally sends email alerts for **connection lifecycle events** when email notifications are enabled in config.
 
-> **Note**: Email notifications are currently wired to **disconnection events only** (via `DisconnectNotificationListener`). Integration with vacuum hardware errors (e.g., triggered by `handleErrorOccurred`) is not yet implemented. See [Email Notification Plan](Email-Notification-Plan) for the planned full integration.
+> **Note**: Connection emails are sent via `DisconnectNotificationListener` (connect, disconnect, error, offline, close). Vacuum hardware errors (`handleErrorOccurred`) do **not** trigger email. See [Email Notifications](Email-Notifications).
 
 - **Transport**: [nodemailer](https://nodemailer.com/) with SMTP.
-- **Trigger**: fires on `DisconnectNotificationListener` events (MQTT client or local TCP client disconnection).
-- **Startup test**: if email notifications are enabled, a test email is sent during `onConfigure` to verify SMTP connectivity before any real disconnect occurs.
+- **Triggers**: `DisconnectNotificationListener` on MQTT and local TCP clients (see [Email Notifications](Email-Notifications) for the full event table).
+- **Startup test**: if email notifications are enabled, a test email is sent during `onConfigure` to verify SMTP connectivity.
 
 | Config Key | Default | Description |
 |---|---|---|
