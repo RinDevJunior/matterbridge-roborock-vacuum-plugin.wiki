@@ -103,6 +103,46 @@ Frames use a 4-byte big-endian length prefix followed by the payload. See [Robor
 
 ---
 
+## AbstractClient
+
+Source: `src/roborockCommunication/routing/abstractClient.ts`
+
+`AbstractClient` is the base class for all communication clients. It owns the serializer, deserializer, and both broadcasters.
+
+**Owned resources:**
+
+| Resource | Type | Role |
+|---|---|---|
+| `serializer` | `MessageSerializer` | Encodes outbound messages |
+| `deserializer` | `MessageDeserializer` | Decodes inbound binary frames |
+| `responseBroadcaster` | `ResponseBroadcaster` | Routes decoded messages to registered listeners |
+| `connectionBroadcaster` | `ConnectionBroadcaster` | Pub-sub for connection state events |
+
+**Abstract methods** (implemented by concrete subclasses):
+
+- `sendInternal(duid, request): void` — transport-specific send (MQTT publish or TCP write)
+- `isConnected(): boolean` — transport-specific connectivity check
+
+**Concrete template methods:**
+
+- `connect()` / `disconnect()` — start/stop the connection state listener
+- `send(duid, request)` — delegates to `sendInternal`
+- `query<T>(duid, request, parseFn, timeoutMs?)` — registers a `OneShotResponseListener`, sends the request, and awaits the typed response
+- `registerMessageListener(listener)` — adds a listener to the `responseBroadcaster`
+- `registerConnectionListener(listener)` — adds a listener to the `connectionBroadcaster`
+- `registerDevice(duid, localKey, pv, nonce)` — stores device context in `MessageContext`
+
+**Concrete implementations:**
+
+| Class | Source | Transport |
+|---|---|---|
+| `MQTTClient` | `src/roborockCommunication/mqtt/mqttClient.ts` | TLS MQTT, auto-reconnect, topic-based subscription |
+| `LocalNetworkClient` | `src/roborockCommunication/local/localClient.ts` | LAN TCP, low-latency, 5-second keepalive ping |
+
+See [Message Listeners Architecture](Message-Listeners-Architecture) for the broadcaster/listener pub-sub pattern hosted by `AbstractClient`.
+
+---
+
 ## ConnectionService and ClientManager
 
 - **`ClientManager`** (`src/services/clientManager.ts`) holds a single `ClientRouter` instance per `UserData` object. It is the authoritative owner of client lifecycle.

@@ -79,7 +79,7 @@ This class is the decoupling layer between the Matter cluster interface and Robo
 
 `configureBehavior(...)` calls `buildBehaviorConfig(model, featureSet, newFeatureSet)`:
 
-1. Checks `hasSmartPlan(model)` to determine if SmartPlan mode (4) should be included.
+1. Checks `hasSmartPlan(model, featureSet, newFeatureSet)` to determine if SmartPlan mode (4) should be included. SmartPlan is gated on the `is_smart_clean_mode_set_supported` feature flag decoded from the device's feature sets.
 2. Builds a `ModeHandlerRegistry` with handlers registered in priority order.
 3. Returns a `BehaviorConfig { name, cleanModes, cleanSettings, runModeConfigs, registry }`.
 

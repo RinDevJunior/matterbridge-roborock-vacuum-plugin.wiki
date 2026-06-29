@@ -104,6 +104,8 @@ Source: `src/services/emailNotificationService.ts`
 
 The plugin optionally sends email alerts when communication with a device is interrupted.
 
+> **Note**: Email notifications are currently wired to **disconnection events only** (via `DisconnectNotificationListener`). Integration with vacuum hardware errors (e.g., triggered by `handleErrorOccurred`) is not yet implemented. See [Email Notification Plan](Email-Notification-Plan) for the planned full integration.
+
 - **Transport**: [nodemailer](https://nodemailer.com/) with SMTP.
 - **Trigger**: fires on `DisconnectNotificationListener` events (MQTT client or local TCP client disconnection).
 - **Startup test**: if email notifications are enabled, a test email is sent during `onConfigure` to verify SMTP connectivity before any real disconnect occurs.

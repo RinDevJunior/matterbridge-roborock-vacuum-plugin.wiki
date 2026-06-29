@@ -68,13 +68,12 @@ interface CleanModeConfig {
 
 Source: `src/behaviors/roborock.vacuum/core/cleanModeConfig/special.ts`
 
-Three modes are **not** part of `baseCleanModeConfigs` and are only added for specific device models or when the appropriate feature flags are detected:
+Two modes are **not** part of `baseCleanModeConfigs` and are only added when the device's feature flags indicate support:
 
 | Config | Mode ID | Condition |
 |---|---|---|
-| `smartPlanModeConfig` | 4 | Device model is in the SmartPlan-capable set (see `hasSmartPlan`) |
+| `smartPlanModeConfig` | 4 | `is_smart_clean_mode_set_supported` feature flag present (see `hasSmartPlan`) |
 | `vacFollowedByMopModeConfig` | 11 | `is_clean_then_mop_mode_supported` feature flag present |
-| `vacAndMopDeepModeConfig` | 12 | Included in extra modes based on device model |
 
 ---
 
@@ -84,8 +83,8 @@ Source: `src/behaviors/roborock.vacuum/core/deviceCapabilityRegistry.ts`
 
 The capability registry determines which modes a specific device model supports at runtime.
 
-- **`getExtraModes(model, featureSet?, newFeatureSet?)`** — decodes device feature flags (`featureSet` / `newFeatureSet` bitmasks) and returns only the extra modes that the device hardware supports. `VacFollowedByMop` (mode 11) is gated on the `is_clean_then_mop_mode_supported` feature flag.
-- **`hasSmartPlan(model)`** — returns `true` if the model is in the SmartPlan-capable static lookup set.
+- **`getExtraModes(_model, featureSet?, newFeatureSet?)`** — returns extra modes based purely on decoded feature flags. Returns `[vacFollowedByMopModeConfig]` if `is_clean_then_mop_mode_supported` is set; returns `[]` if neither `featureSet` nor `newFeatureSet` is provided.
+- **`hasSmartPlan(_model, featureSet?, newFeatureSet?)`** — returns `true` if `is_smart_clean_mode_set_supported` is set in the decoded feature flags. The model parameter is unused.
 - **`getAllModesForDevice(model, featureSet?, newFeatureSet?)`** — returns the full mode list: `[...extraModes, ...baseCleanModeConfigs]`.
 
 ---

@@ -100,6 +100,39 @@ V10 uses named JSON-RPC method calls. B01 dispatchers use numeric DPS keys inste
 
 ---
 
+## Encode Pipeline
+
+Source: `src/roborockCommunication/protocol/serializers/`
+
+Outbound messages follow this serialization pipeline:
+
+1. Dispatcher calls the appropriate command method (e.g. `goHome`, `startCleaning`) → builds a `RequestMessage` with `method` and optional `params`.
+2. `AbstractMessageBodyBuilder.buildPayload(request)` wraps the request in the DPS envelope and JSON-stringifies.
+3. A protocol-specific body builder applies the envelope format differences (V01/A01/B01/L01 differ in how the DPS key and payload are structured).
+4. `AbstractSerializer.encode(payload, nonce, timestamp, localKey)` applies version-specific AES encryption and prepends the binary header (version + seq + nonce + timestamp + protocol + payloadLen).
+5. Output: wire-ready binary frame including the trailing CRC32.
+
+---
+
+## Serializer Factory
+
+Source: `src/roborockCommunication/protocol/serializers/messageSerializerFactory.ts`
+
+`MessageSerializerFactory` selects the serializer based on protocol version string:
+
+| Protocol | Serializer | Encryption |
+|---|---|---|
+| `"1.0"` | `V01Serializer` | AES-128-ECB (see Encryption Per Protocol Version) |
+| `"A01"` | `A01Serializer` | A01 variant |
+| `"B01"` | `B01Serializer` | AES-128-CBC (see Encryption Per Protocol Version) |
+| `"L01"` | `L01Serializer` | AES-256-GCM (see Encryption Per Protocol Version) |
+
+Encryption details for each serializer are documented in [Encryption Per Protocol Version](#encryption-per-protocol-version).
+
+See [Message Dispatchers & Protocol Routing](Message-Dispatchers-Protocol-Routing) for how the dispatcher selects command codes before serialization.
+
+---
+
 ## DPS (Data Point System)
 
 `Dps` is typed as `Record<number | string, string | DpsPayload | Buffer | Record<string, unknown>>`.
@@ -145,7 +178,7 @@ All status data arrives under a single DPS key `10001` in an envelope:
 
 ## MessageDeserializer Flow
 
-Source: `src/roborockCommunication/protocol/messageDeserializer.ts`
+Source: `src/roborockCommunication/protocol/deserializers/messageDeserializer.ts`
 
 1. **Parse header**: reads the 3-byte version string and validates it against the known set (`V1`, `A01`, `B01`, `L01`).
 2. **Early exit for control messages**: `hello_request`, `hello_response`, `ping_request`, `ping_response`, and `general_response` carry no payload — the method returns after parsing the header.

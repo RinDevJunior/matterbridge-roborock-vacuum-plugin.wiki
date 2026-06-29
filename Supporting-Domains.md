@@ -86,6 +86,33 @@ Applied after Tier 2 for remaining cases:
 
 ---
 
+## AreaManagementService
+
+Source: `src/services/areaManagementService.ts`
+
+`AreaManagementService` manages room/map data for all connected devices and notifies Matter endpoints when room/map data changes.
+
+**Initialization**: created by `ServiceContainer`, injected into `ConnectionService` and `MapInfoListener`.
+
+| Method | Description |
+|---|---|
+| `setSupportedAreas(duid, areas)` | Writes room list to Matter `ServiceArea` cluster (via `areasListener` callback) |
+| `setSupportedMaps(duid, maps)` | Writes map list to `ServiceArea` cluster |
+| `getMapInfo(duid)` | Fetches and caches current map info; returns `MapInfo \| undefined` |
+| `getRoomMap(duid, activeMap)` | Fetches raw room mapping; returns `RawRoomMappingData \| undefined` |
+| `startPeriodicRefresh(duid, intervalMs?)` | Starts 5-minute (default) refresh interval for room/map data |
+| `stopPeriodicRefresh(duid)` | Clears the refresh interval |
+| `clearAll()` | Wipes all in-memory area data and stops all refresh timers |
+
+**Callback registration**: `registerAreasListener(duid, callback)` registers a callback fired on every `setSupportedAreas` call. This callback writes the updated room and map lists to the Matter `ServiceArea` cluster attributes.
+
+**Lifecycle**: initialized in `ServiceContainer`. `startPeriodicRefresh` is called after the first successful map data fetch to keep room data fresh.
+
+See [Room / Map Data Pipeline](Room-Map-Data-Pipeline) for the DTO → Model transformation that feeds this service.
+See [Room / Map Sync Flow](../docs/room-map-sync-flow.md) §1–2 for initialization and request paths.
+
+---
+
 ## Matter State Names
 
 Source: `src/share/matterStateNames.ts`

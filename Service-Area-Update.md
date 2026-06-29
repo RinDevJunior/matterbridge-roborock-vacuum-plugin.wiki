@@ -1,61 +1,61 @@
 # handleServiceAreaUpdate — Logic Explanation
 
-Dispatcher xử lý sự kiện cập nhật vùng dọn dẹp từ robot, cập nhật hai Matter attribute: `selectedAreas` và `currentArea`.
+Dispatcher handling the cleaning-area update event from the robot, updating two Matter attributes: `selectedAreas` and `currentArea`.
 
 ---
 
-## Apple Home — Cách đọc attribute
+## Apple Home — How Attributes Are Read
 
-| selectedAreas | currentArea | Apple Home hiển thị      |
+| selectedAreas | currentArea | Apple Home displays      |
 | ------------- | ----------- | ------------------------ |
 | `[]`          | `null`      | "Preparing"              |
 | `[1, 2]`      | `null`      | "Traveling to room"      |
 | `[...]`       | `1`         | "Cleaning (Kitchen)"     |
 | _(any)_       | _(any)_     | "Returning to dock" (\*) |
 
-> (\*) "Returning to dock" do `operationalState = SeekingCharger`, không liên quan đến hai attribute trên.
+> (\*) "Returning to dock" is driven by `operationalState = SeekingCharger` and is unrelated to the two attributes above.
 
-**Quy tắc:** `selectedAreas` phải có data thì Apple Home mới hiện "Traveling to room". Nếu rỗng → luôn hiện "Preparing".
+**Rule:** `selectedAreas` must have data for Apple Home to show "Traveling to room". If empty → always shows "Preparing".
 
 ---
 
-## Flow dispatch
+## Dispatch Flow
 
 ```
-message đến
-    ├── state = Idle                              → [Nhánh 1]
-    ├── cleaningInfo = null + CLEANING_STATES     → [Nhánh 2] handleCleaningWithoutInfo
-    ├── cleaningInfo = null + state khác          → bỏ qua
-    └── cleaningInfo có data                      → [Nhánh 3] happy path
+message arrives
+    ├── state = Idle                              → [Branch 1]
+    ├── cleaningInfo = null + CLEANING_STATES     → [Branch 2] handleCleaningWithoutInfo
+    ├── cleaningInfo = null + other state         → ignored
+    └── cleaningInfo has data                     → [Branch 3] happy path
 ```
 
-**CLEANING_STATES** gồm:
+**CLEANING_STATES** includes:
 
 - Predefined area: `RoomClean`, `ZoneClean`, `SpotCleaning`, `RoomMopping`, `ZoneMopping`, `RoomCleanMopCleaning`, `RoomCleanMopMopping`, `ZoneCleanMopCleaning`, `ZoneCleanMopMopping`
 - General: `Paused`, `Cleaning`, `Mapping`, `CleanMopCleaning`, `CleanMopMopping`
 
 ---
 
-## Nhánh 1 — Idle
+## Branch 1 — Idle
 
-Sync `selectedAreas` từ Roborock service về. Không động vào `currentArea`.
+Sync `selectedAreas` from the Roborock service. `currentArea` is left unchanged.
 
 ```
 selectedAreas ← roborockService.getSelectedAreas()
-currentArea   ← không đổi
+currentArea   ← unchanged
 ```
 
 ---
 
-## Nhánh 2 — `handleCleaningWithoutInfo`
+## Branch 2 — `handleCleaningWithoutInfo`
 
-Robot đang chạy nhưng server chưa gửi `cleaningInfo`. Logic:
+Robot is running but the server has not yet sent `cleaningInfo`. Logic:
 
 ```
 selectedAreas ← robot attr ?? service ?? []
 
 if clean_area = 0 || clean_time = 0
-    → selectedAreas = selectedAreas, currentArea = null   (robot chưa bắt đầu dọn)
+    → selectedAreas = selectedAreas, currentArea = null   (robot has not started cleaning yet)
 
 else if selectedAreas.length = 1
     → selectedAreas = selectedAreas, currentArea = selectedAreas[0]
@@ -64,20 +64,20 @@ else
     → selectedAreas = [], currentArea = null              (workaround)
 ```
 
-| Điều kiện                               | selectedAreas | currentArea | Apple Home                |
-| --------------------------------------- | ------------- | ----------- | ------------------------- |
-| `clean_area=0` và `selectedAreas=[1,2]` | `[1, 2]`      | `null`      | "Traveling to room" ✅    |
-| `clean_area=0` và `selectedAreas=[]`    | `[]`          | `null`      | "Preparing" ⚠️            |
-| 1 room, đã bắt đầu                      | `[1]`         | `1`         | "Cleaning (Room)" ✅      |
-| nhiều room, đã bắt đầu                  | `[]`          | `null`      | "Preparing" ✅ workaround |
+| Condition                                | selectedAreas | currentArea | Apple Home                |
+| ---------------------------------------- | ------------- | ----------- | ------------------------- |
+| `clean_area=0` and `selectedAreas=[1,2]` | `[1, 2]`      | `null`      | "Traveling to room" ✅    |
+| `clean_area=0` and `selectedAreas=[]`    | `[]`          | `null`      | "Preparing" ⚠️            |
+| 1 room, cleaning started                 | `[1]`         | `1`         | "Cleaning (Room)" ✅      |
+| multiple rooms, cleaning started         | `[]`          | `null`      | "Preparing" ✅ workaround |
 
-> ⚠️ Nếu `clean_area=0` nhưng `getSelectedAreas()` trả về `[]` (chưa có thông tin phòng), Apple Home sẽ hiện "Preparing" thay vì "Traveling to room".
+> ⚠️ If `clean_area=0` but `getSelectedAreas()` returns `[]` (no room info yet), Apple Home will show "Preparing" instead of "Traveling to room".
 
 ---
 
-## Nhánh 3 — `resolveAreaFromCleaningInfo` (happy path)
+## Branch 3 — `resolveAreaFromCleaningInfo` (happy path)
 
-Server gửi đủ thông tin. Resolve `currentArea` từ `segment_id` qua bảng ánh xạ `roomIndexMap`.
+Server has sent full information. Resolve `currentArea` from `segment_id` via the `roomIndexMap` mapping table.
 
 ```
 segment_id  ← cleaningInfo.segment_id ?? cleaningInfo.target_segment_id
@@ -87,17 +87,17 @@ if mappedArea found  →  currentArea = mappedArea
 else                 →  currentArea = null
 ```
 
-> `selectedAreas` không bị thay đổi — phụ thuộc vào giá trị được set từ nhánh trước đó.
+> `selectedAreas` is not modified — it retains the value set by the previous branch.
 
-| mappedArea | selectedAreas (giữ nguyên) | currentArea | Apple Home             |
-| ---------- | -------------------------- | ----------- | ---------------------- |
-| tìm thấy   | `[1, 2]`                   | `1`         | "Cleaning (Room)" ✅   |
-| không thấy | `[1, 2]`                   | `null`      | "Traveling to room" ✅ |
-| không thấy | `[]`                       | `null`      | "Preparing" ⚠️         |
+| mappedArea  | selectedAreas (unchanged) | currentArea | Apple Home             |
+| ----------- | ------------------------- | ----------- | ---------------------- |
+| found       | `[1, 2]`                  | `1`         | "Cleaning (Room)" ✅   |
+| not found   | `[1, 2]`                  | `null`      | "Traveling to room" ✅ |
+| not found   | `[]`                      | `null`      | "Preparing" ⚠️         |
 
 ---
 
-## File liên quan
+## Related Files
 
 - `src/platformRunner.ts` — implementation
 - `src/types/MessagePayloads.ts` — `ServiceAreaUpdateMessage`

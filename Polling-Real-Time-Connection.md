@@ -44,6 +44,8 @@ Burst polling activates when a device enters an active cleaning or mapping state
 
 Burst polling ensures that when a robot is actively moving and cleaning, the Matter controller sees state changes (map updates, room completions, errors) within 10 seconds rather than waiting for the full refresh interval.
 
+See [Runtime Handlers Pipeline](Runtime-Handlers-Pipeline) for the handler that triggers burst polling.
+
 ---
 
 ## Watchdog
