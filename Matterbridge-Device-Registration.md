@@ -52,16 +52,16 @@ An `areasListener` callback is registered on `AreaManagementService`. When the p
 
 ## Matter Clusters on Each Endpoint
 
-| Cluster | Purpose |
-|---|---|
-| `RvcRunMode` | Exposes run modes: Idle, Cleaning, Mapping |
-| `RvcCleanMode` | All supported clean mode entries for this device (vacuuming, mopping, combo modes) |
-| `RvcOperationalState` | Current operational state (Docked, Cleaning, Charging, etc.) and error state |
-| `PowerSource` | Battery level percentage and charge state |
-| `ServiceArea` | Supported maps, supported areas (rooms), current area, selected areas, and routines |
-| `BridgedDeviceBasicInformation` | Serial number, vendor name/ID, product name/ID, software version |
-| `Identify` | Audible beep identification (5-second duration) |
-| `Descriptor` | Device type list (RVC device type + bridged node) |
+| Cluster                         | Purpose                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| `RvcRunMode`                    | Exposes run modes: Idle, Cleaning, Mapping                                          |
+| `RvcCleanMode`                  | All supported clean mode entries for this device (vacuuming, mopping, combo modes)  |
+| `RvcOperationalState`           | Current operational state (Docked, Cleaning, Charging, etc.) and error state        |
+| `PowerSource`                   | Battery level percentage and charge state                                           |
+| `ServiceArea`                   | Supported maps, supported areas (rooms), current area, selected areas, and routines |
+| `BridgedDeviceBasicInformation` | Serial number, vendor name/ID, product name/ID, software version                    |
+| `Identify`                      | Audible beep identification (5-second duration)                                     |
+| `Descriptor`                    | Device type list (RVC device type + bridged node)                                   |
 
 ---
 
@@ -70,6 +70,7 @@ An `areasListener` callback is registered on `AreaManagementService`. When the p
 ### BehaviorDeviceGeneric
 
 `BehaviorDeviceGeneric<Commands>` is a typed command registry. It exposes:
+
 - `setCommandHandler(cmd, handler)` — registers a handler for a named command.
 - `executeCommand(cmd, ...args)` — looks up and invokes the registered handler.
 
@@ -84,6 +85,7 @@ This class is the decoupling layer between the Matter cluster interface and Robo
 3. Returns a `BehaviorConfig { name, cleanModes, cleanSettings, runModeConfigs, registry }`.
 
 The factory then registers:
+
 - **`CHANGE_TO_MODE`**: routes through `ModeHandlerRegistry` for mode-specific handling.
 - **Common commands**: `pause`, `resume`, `goHome`, `selectAreas`, `identify`, `stop` — each calls the corresponding `RoborockService` method directly.
 
@@ -93,10 +95,10 @@ The factory then registers:
 
 Source: `src/types/roborockVacuumCleaner.ts`
 
-| Field | Type | Description |
-|---|---|---|
-| `device` | `Device` | Raw cloud device data (model, localKey, protocol version, scenes) |
-| `homeInfo` | `HomeEntity` | Active map ID and room map from the Roborock cloud |
+| Field               | Type                             | Description                                                                                |
+| ------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| `device`            | `Device`                         | Raw cloud device data (model, localKey, protocol version, scenes)                          |
+| `homeInfo`          | `HomeEntity`                     | Active map ID and room map from the Roborock cloud                                         |
 | `dockStationStatus` | `DockStationStatus \| undefined` | Last known dock station status (bit-field, see [Error Handling](Error-Handling-Reporting)) |
-| `cleanModeSetting` | `CleanModeSetting \| undefined` | Last known clean settings reported by the device |
-| `lastUpdateAt` | `number \| null` | Timestamp of the last real-time status update (used by the watchdog) |
+| `cleanModeSetting`  | `CleanModeSetting \| undefined`  | Last known clean settings reported by the device                                           |
+| `lastUpdateAt`      | `number \| null`                 | Timestamp of the last real-time status update (used by the watchdog)                       |

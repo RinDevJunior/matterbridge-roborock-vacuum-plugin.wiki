@@ -12,48 +12,48 @@ Source: `src/model/RoborockPluginPlatformConfig.ts`
 
 Controls how the plugin authenticates with the Roborock cloud.
 
-| Field | Type | Description |
-|---|---|---|
-| `username` | `string` | Roborock account email address (required) |
-| `region` | `"US" \| "EU" \| "CN" \| "RU"` | Account region — determines the base API URL |
-| `forceAuthentication` | `boolean` | If true, clears saved auth tokens and re-authenticates on every startup |
-| `authenticationMethod` | `"VerificationCode" \| "Password"` | Which credential flow to use |
-| `verificationCode` | `string` | 2FA code (used when `authenticationMethod = VerificationCode`) |
-| `password` | `string` | Account password (used when `authenticationMethod = Password`) |
+| Field                  | Type                               | Description                                                             |
+| ---------------------- | ---------------------------------- | ----------------------------------------------------------------------- |
+| `username`             | `string`                           | Roborock account email address (required)                               |
+| `region`               | `"US" \| "EU" \| "CN" \| "RU"`     | Account region — determines the base API URL                            |
+| `forceAuthentication`  | `boolean`                          | If true, clears saved auth tokens and re-authenticates on every startup |
+| `authenticationMethod` | `"VerificationCode" \| "Password"` | Which credential flow to use                                            |
+| `verificationCode`     | `string`                           | 2FA code (used when `authenticationMethod = VerificationCode`)          |
+| `password`             | `string`                           | Account password (used when `authenticationMethod = Password`)          |
 
 ### `pluginConfiguration`
 
 General plugin behavior settings.
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `whiteList` | `string[]` | `[]` | List of device DUIDs to allow; empty = allow all |
-| `enableServerMode` | `boolean` | `false` | If true, registers all filtered devices; if false, only the first vacuum |
-| `enableMultipleMap` | `boolean` | — | Enables multi-map support |
-| `sanitizeSensitiveLogs` | `boolean` | — | Redacts auth tokens and keys from log output |
-| `refreshInterval` | `number` | `60` | Cloud polling interval in seconds |
-| `debug` | `boolean` | `false` | Enables verbose debug logging |
-| `unregisterOnShutdown` | `boolean` | `false` | If true, removes all Matter endpoints from Matterbridge on shutdown |
+| Field                   | Type       | Default | Description                                                              |
+| ----------------------- | ---------- | ------- | ------------------------------------------------------------------------ |
+| `whiteList`             | `string[]` | `[]`    | List of device DUIDs to allow; empty = allow all                         |
+| `enableServerMode`      | `boolean`  | `false` | If true, registers all filtered devices; if false, only the first vacuum |
+| `enableMultipleMap`     | `boolean`  | —       | Enables multi-map support                                                |
+| `sanitizeSensitiveLogs` | `boolean`  | —       | Redacts auth tokens and keys from log output                             |
+| `refreshInterval`       | `number`   | `60`    | Cloud polling interval in seconds                                        |
+| `debug`                 | `boolean`  | `false` | Enables verbose debug logging                                            |
+| `unregisterOnShutdown`  | `boolean`  | `false` | If true, removes all Matter endpoints from Matterbridge on shutdown      |
 
 ### `advancedFeature.settings`
 
 All fields in this section require `enableAdvancedFeature = true`.
 
-| Field | Default | Description |
-|---|---|---|
-| `clearStorageOnStartup` | `false` | Wipes all persisted data and re-registers devices from scratch on next start |
-| `showRoutinesAsRoom` | `false` | Exposes Roborock scenes as `ServiceArea` rooms |
-| `includeDockStationStatus` | `false` | Surfaces dock station hardware errors as Matter operational errors |
-| `includeVacuumErrorStatus` | `false` | Surfaces vacuum hardware errors as Matter operational errors |
-| `forceRunAtDefault` | `false` | Uses only base clean modes; ignores device-specific extra modes |
-| `useVacationModeToSendVacuumToDock` | `false` | Adds the GoVacation mode (99) — sends vacuum to dock when selected |
-| `enableCleanModeMapping` | `false` | Applies custom `cleanModeSettings` parameter overrides |
-| `cleanModeSettings` | — | Per-category clean parameter overrides (see below) |
-| `overrideMatterConfiguration` | `false` | Applies custom Matter identity (vendor/product info) |
-| `matterOverrideSettings` | — | Custom Matter identity values (see below) |
-| `enableEmailNotification` | `false` | Enables SMTP email alerts on device disconnection |
-| `emailNotificationSettings` | — | SMTP configuration (see below) |
-| `enableLiveMapUpdates` | `false` | Uses live push map updates instead of polling |
+| Field                               | Default | Description                                                                  |
+| ----------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `clearStorageOnStartup`             | `false` | Wipes all persisted data and re-registers devices from scratch on next start |
+| `showRoutinesAsRoom`                | `false` | Exposes Roborock scenes as `ServiceArea` rooms                               |
+| `includeDockStationStatus`          | `false` | Surfaces dock station hardware errors as Matter operational errors           |
+| `includeVacuumErrorStatus`          | `false` | Surfaces vacuum hardware errors as Matter operational errors                 |
+| `forceRunAtDefault`                 | `false` | Uses only base clean modes; ignores device-specific extra modes              |
+| `useVacationModeToSendVacuumToDock` | `false` | Adds the GoVacation mode (99) — sends vacuum to dock when selected           |
+| `enableCleanModeMapping`            | `false` | Applies custom `cleanModeSettings` parameter overrides                       |
+| `cleanModeSettings`                 | —       | Per-category clean parameter overrides (see below)                           |
+| `overrideMatterConfiguration`       | `false` | Applies custom Matter identity (vendor/product info)                         |
+| `matterOverrideSettings`            | —       | Custom Matter identity values (see below)                                    |
+| `enableEmailNotification`           | `false` | Enables SMTP email alerts on device disconnection                            |
+| `emailNotificationSettings`         | —       | SMTP configuration (see below)                                               |
+| `enableLiveMapUpdates`              | `false` | Uses live push map updates instead of polling                                |
 
 ---
 
@@ -63,12 +63,12 @@ Source: `src/model/RoborockPluginPlatformConfig.ts:63-69`
 
 When `overrideMatterConfiguration = true`, these values replace the default Matterbridge-assigned identity on the Matter fabric:
 
-| Field | Description |
-|---|---|
-| `matterVendorName` | Custom vendor name string |
-| `matterVendorId` | Custom vendor ID (numeric) |
-| `matterProductName` | Custom product name string |
-| `matterProductId` | Custom product ID (numeric) |
+| Field                | Description                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `matterVendorName`   | Custom vendor name string                                                                |
+| `matterVendorId`     | Custom vendor ID (numeric)                                                               |
+| `matterProductName`  | Custom product name string                                                               |
+| `matterProductId`    | Custom product ID (numeric)                                                              |
 | `deviceProductNames` | `DeviceProductNameOverride[]` — per-device product name overrides keyed by serial number |
 
 ---
@@ -100,14 +100,14 @@ vacmop:
 
 ## EmailNotificationSettings
 
-| Field | Default | Description |
-|---|---|---|
-| `smtpHost` | — | SMTP server hostname |
-| `smtpPort` | `587` | SMTP port number |
-| `smtpSecure` | `false` | `true` = TLS on connect; `false` = STARTTLS upgrade |
-| `smtpUser` | — | SMTP authentication username |
-| `smtpPassword` | — | SMTP authentication password |
-| `recipient` | — | Destination email address for notifications |
+| Field          | Default | Description                                         |
+| -------------- | ------- | --------------------------------------------------- |
+| `smtpHost`     | —       | SMTP server hostname                                |
+| `smtpPort`     | `587`   | SMTP port number                                    |
+| `smtpSecure`   | `false` | `true` = TLS on connect; `false` = STARTTLS upgrade |
+| `smtpUser`     | —       | SMTP authentication username                        |
+| `smtpPassword` | —       | SMTP authentication password                        |
+| `recipient`    | —       | Destination email address for notifications         |
 
 ---
 

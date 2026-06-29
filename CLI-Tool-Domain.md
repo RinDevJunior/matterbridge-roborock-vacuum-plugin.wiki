@@ -14,22 +14,22 @@ Source: `src/cli/main.ts`
 
 ## Full Command List
 
-| Command | Description |
-|---|---|
-| `login` | Interactive: prompts for email and 2FA code, authenticates, and saves session to `.cli-session.json` |
-| `devices` | Lists all devices found in the saved session |
-| `status` | Fetches and displays the current operational status of a device |
-| `start` | Sends a start-cleaning command |
-| `stop` | Sends a stop command |
-| `pause` | Sends a pause command |
-| `resume` | Sends a resume command |
-| `ping` | Sends a ping to the device and reports latency |
-| `room-info` | Lists all rooms and their numeric IDs (for use with room-cleaning commands) |
-| `map-info` | Lists available maps |
-| `clean-mode` | Retrieves and displays the current clean mode settings |
-| `network-info` | Returns device network information: IP address, MAC address, WiFi SSID |
-| `scenes` | Lists all Roborock scenes / routines configured for the device |
-| `custom` | Sends an arbitrary RPC method name with optional parameters (fire-and-forget or query mode) |
+| Command        | Description                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------- |
+| `login`        | Interactive: prompts for email and 2FA code, authenticates, and saves session to `.cli-session.json` |
+| `devices`      | Lists all devices found in the saved session                                                         |
+| `status`       | Fetches and displays the current operational status of a device                                      |
+| `start`        | Sends a start-cleaning command                                                                       |
+| `stop`         | Sends a stop command                                                                                 |
+| `pause`        | Sends a pause command                                                                                |
+| `resume`       | Sends a resume command                                                                               |
+| `ping`         | Sends a ping to the device and reports latency                                                       |
+| `room-info`    | Lists all rooms and their numeric IDs (for use with room-cleaning commands)                          |
+| `map-info`     | Lists available maps                                                                                 |
+| `clean-mode`   | Retrieves and displays the current clean mode settings                                               |
+| `network-info` | Returns device network information: IP address, MAC address, WiFi SSID                               |
+| `scenes`       | Lists all Roborock scenes / routines configured for the device                                       |
+| `custom`       | Sends an arbitrary RPC method name with optional parameters (fire-and-forget or query mode)          |
 
 ---
 
@@ -93,10 +93,10 @@ The session is stored in `.cli-session.json` in the project root. It persists be
 }
 ```
 
-| Field | Description |
-|---|---|
-| `email` | Account email used to log in |
+| Field      | Description                                                                      |
+| ---------- | -------------------------------------------------------------------------------- |
+| `email`    | Account email used to log in                                                     |
 | `userData` | Full `UserData` object: contains `rriot` with MQTT credentials and API base URLs |
-| `devices` | Array of `Device` objects from the account's home |
+| `devices`  | Array of `Device` objects from the account's home                                |
 
 The `userData.rriot` fields are sufficient to reconstruct both the MQTT connection and the IoT API HTTP calls without re-authenticating.

@@ -89,11 +89,11 @@ else                 →  currentArea = null
 
 > `selectedAreas` is not modified — it retains the value set by the previous branch.
 
-| mappedArea  | selectedAreas (unchanged) | currentArea | Apple Home             |
-| ----------- | ------------------------- | ----------- | ---------------------- |
-| found       | `[1, 2]`                  | `1`         | "Cleaning (Room)" ✅   |
-| not found   | `[1, 2]`                  | `null`      | "Traveling to room" ✅ |
-| not found   | `[]`                      | `null`      | "Preparing" ⚠️         |
+| mappedArea | selectedAreas (unchanged) | currentArea | Apple Home             |
+| ---------- | ------------------------- | ----------- | ---------------------- |
+| found      | `[1, 2]`                  | `1`         | "Cleaning (Room)" ✅   |
+| not found  | `[1, 2]`                  | `null`      | "Traveling to room" ✅ |
+| not found  | `[]`                      | `null`      | "Preparing" ⚠️         |
 
 ---
 

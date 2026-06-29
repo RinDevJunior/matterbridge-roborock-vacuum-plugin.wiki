@@ -23,13 +23,13 @@ Matter ServiceArea cluster attributes
 
 Source: `src/roborockCommunication/models/home/`
 
-| File | Type | API shape |
-|---|---|---|
-| `MapDataDto.ts` | `MapDataDto` | `{ mapFlag, add_time, length, name, bak_maps, rooms?: MapRoomDto[] }` |
-| `MapRoomDto.ts` | `MapRoomDto` | `{ id, tag, iot_name_id, iot_name?, iot_map_id? }` |
-| `MultipleMapDto.ts` | `MultipleMapDto` | `{ max_multi_map, max_bak_map, multi_map_count, map_info: MapDataDto[] }` |
-| `RoomDto.ts` | `RoomDto` | `{ id, name }` — room names from the Roborock home data API |
-| `mappers.ts` | `HomeModelMapper` | Transformation functions: `toRoomMapping`, `rawArrayToMapRoomDto`, `toMapInfo` |
+| File                | Type              | API shape                                                                      |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------ |
+| `MapDataDto.ts`     | `MapDataDto`      | `{ mapFlag, add_time, length, name, bak_maps, rooms?: MapRoomDto[] }`          |
+| `MapRoomDto.ts`     | `MapRoomDto`      | `{ id, tag, iot_name_id, iot_name?, iot_map_id? }`                             |
+| `MultipleMapDto.ts` | `MultipleMapDto`  | `{ max_multi_map, max_bak_map, multi_map_count, map_info: MapDataDto[] }`      |
+| `RoomDto.ts`        | `RoomDto`         | `{ id, name }` — room names from the Roborock home data API                    |
+| `mappers.ts`        | `HomeModelMapper` | Transformation functions: `toRoomMapping`, `rawArrayToMapRoomDto`, `toMapInfo` |
 
 `RawRoomMappingData` is a type alias for `([number, string] | [number, string, number | undefined])[]` — the tuple array format returned by `get_room_mapping`.
 
@@ -120,16 +120,16 @@ Source: `src/services/areaManagementService.ts`
 
 `AreaManagementService` is the final consumer of room/map data. All state is stored per-device, keyed by `duid`.
 
-| Method | Description |
-|---|---|
-| `setSupportedAreas(duid, areas)` | Stores room list and fires `areasListener` callback (which writes to Matter `ServiceArea` cluster) |
-| `setSupportedMaps(duid, maps)` | Stores map list |
-| `setSupportedAreaIndexMap(duid, indexMap)` | Stores `RoomIndexMap` for segment-id resolution |
-| `getMapInfo(duid)` | Fetches latest map info via `MessageRoutingService`; caches result |
-| `getRoomMap(duid, activeMap)` | Fetches raw room mapping; converts to `RoomMapping[]` via `HomeModelMapper` |
-| `startPeriodicRefresh(duid, intervalMs?)` | Starts 5-minute refresh interval (default) for room/map data |
-| `stopPeriodicRefresh(duid)` | Clears the refresh interval |
-| `clearAll()` | Wipes all in-memory data and stops all refresh timers |
+| Method                                     | Description                                                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `setSupportedAreas(duid, areas)`           | Stores room list and fires `areasListener` callback (which writes to Matter `ServiceArea` cluster) |
+| `setSupportedMaps(duid, maps)`             | Stores map list                                                                                    |
+| `setSupportedAreaIndexMap(duid, indexMap)` | Stores `RoomIndexMap` for segment-id resolution                                                    |
+| `getMapInfo(duid)`                         | Fetches latest map info via `MessageRoutingService`; caches result                                 |
+| `getRoomMap(duid, activeMap)`              | Fetches raw room mapping; converts to `RoomMapping[]` via `HomeModelMapper`                        |
+| `startPeriodicRefresh(duid, intervalMs?)`  | Starts 5-minute refresh interval (default) for room/map data                                       |
+| `stopPeriodicRefresh(duid)`                | Clears the refresh interval                                                                        |
+| `clearAll()`                               | Wipes all in-memory data and stops all refresh timers                                              |
 
 **Lifecycle**: created by `ServiceContainer`, injected into `ConnectionService` and `MapInfoListener`. The `areasListener` callback fires on every `setSupportedAreas` call, propagating changes to the registered Matter endpoint.
 

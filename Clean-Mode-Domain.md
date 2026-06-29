@@ -10,27 +10,27 @@ Source: `src/behaviors/roborock.vacuum/core/cleanModeConfig/types.ts:64-84`
 
 Each clean mode is identified by a numeric ID used in the Matter `RvcCleanMode` cluster. The plugin exposes these as `ModeOption` entries in the cluster.
 
-| Label | Mode ID |
-|---|---|
-| Smart Plan | 4 |
-| Vacuum & Mop: Default | 5 |
-| Vacuum & Mop: Quick | 6 |
-| Vacuum & Mop: Max | 7 |
-| Vacuum & Mop: Min | 8 |
-| Vacuum & Mop: Quiet | 9 |
-| Vacuum & Mop: Energy Saving | 10 |
-| Vacuum & Mop: Vac Follow by Mop | 11 |
-| Vacuum & Mop: Deep | 12 |
-| Mop: Default | 31 |
-| Mop: Max | 32 |
-| Mop: Min | 33 |
-| Mop: Quick | 34 |
-| Mop: Deep | 35 |
-| Vacuum: Default | 66 |
-| Vacuum: Max | 67 |
-| Vacuum: Quiet | 68 |
-| Vacuum: Quick | 69 |
-| Go Vacation | 99 |
+| Label                           | Mode ID |
+| ------------------------------- | ------- |
+| Smart Plan                      | 4       |
+| Vacuum & Mop: Default           | 5       |
+| Vacuum & Mop: Quick             | 6       |
+| Vacuum & Mop: Max               | 7       |
+| Vacuum & Mop: Min               | 8       |
+| Vacuum & Mop: Quiet             | 9       |
+| Vacuum & Mop: Energy Saving     | 10      |
+| Vacuum & Mop: Vac Follow by Mop | 11      |
+| Vacuum & Mop: Deep              | 12      |
+| Mop: Default                    | 31      |
+| Mop: Max                        | 32      |
+| Mop: Min                        | 33      |
+| Mop: Quick                      | 34      |
+| Mop: Deep                       | 35      |
+| Vacuum: Default                 | 66      |
+| Vacuum: Max                     | 67      |
+| Vacuum: Quiet                   | 68      |
+| Vacuum: Quick                   | 69      |
+| Go Vacation                     | 99      |
 
 ---
 
@@ -54,13 +54,13 @@ interface CleanModeConfig {
 
 ### CleanModeSetting Fields
 
-| Field | Type | Description |
-|---|---|---|
-| `suctionPower` | `VacuumSuctionPower` enum | Fan speed (Off, Quiet, Default, Boost, Max, Max+) |
-| `waterFlow` | `MopWaterFlow` enum | Water output level |
-| `distance_off` | `number` | Mop-lift distance in mm (0 = disabled) |
-| `mopRoute` | `MopRoute` enum | Mop movement pattern (Standard, Deep, Deep+) |
-| `sequenceType` | `CleanSequenceType` | `Persist` (0) = persistent mode; `OneTime` (1) = single-pass |
+| Field          | Type                      | Description                                                  |
+| -------------- | ------------------------- | ------------------------------------------------------------ |
+| `suctionPower` | `VacuumSuctionPower` enum | Fan speed (Off, Quiet, Default, Boost, Max, Max+)            |
+| `waterFlow`    | `MopWaterFlow` enum       | Water output level                                           |
+| `distance_off` | `number`                  | Mop-lift distance in mm (0 = disabled)                       |
+| `mopRoute`     | `MopRoute` enum           | Mop movement pattern (Standard, Deep, Deep+)                 |
+| `sequenceType` | `CleanSequenceType`       | `Persist` (0) = persistent mode; `OneTime` (1) = single-pass |
 
 ---
 
@@ -70,10 +70,10 @@ Source: `src/behaviors/roborock.vacuum/core/cleanModeConfig/special.ts`
 
 Two modes are **not** part of `baseCleanModeConfigs` and are only added when the device's feature flags indicate support:
 
-| Config | Mode ID | Condition |
-|---|---|---|
-| `smartPlanModeConfig` | 4 | `is_smart_clean_mode_set_supported` feature flag present (see `hasSmartPlan`) |
-| `vacFollowedByMopModeConfig` | 11 | `is_clean_then_mop_mode_supported` feature flag present |
+| Config                       | Mode ID | Condition                                                                     |
+| ---------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `smartPlanModeConfig`        | 4       | `is_smart_clean_mode_set_supported` feature flag present (see `hasSmartPlan`) |
+| `vacFollowedByMopModeConfig` | 11      | `is_clean_then_mop_mode_supported` feature flag present                       |
 
 ---
 

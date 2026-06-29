@@ -33,13 +33,13 @@ PlatformRunner
 
 ### Extracted to `src/runtimes/handlers/`
 
-| File | Owns |
-|------|------|
-| `errorStateHandler.ts` | Vacuum error priority, dock station fallback, `DockStationStatus` parsing |
+| File                     | Owns                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `errorStateHandler.ts`   | Vacuum error priority, dock station fallback, `DockStationStatus` parsing             |
 | `batteryStateHandler.ts` | `batPercentRemaining`, `batChargeLevel`, `batChargeState`, Charging→Docked transition |
-| `deviceStateHandler.ts` | State resolution matrix; returns `boolean` for burst polling decision |
-| `cleanModeHandler.ts` | Clean mode settings, `CleanModeSetting`, resolver |
-| `serviceAreaHandler.ts` | `CLEANING_STATES` const, area resolution, cleaning info mapping |
+| `deviceStateHandler.ts`  | State resolution matrix; returns `boolean` for burst polling decision                 |
+| `cleanModeHandler.ts`    | Clean mode settings, `CleanModeSetting`, resolver                                     |
+| `serviceAreaHandler.ts`  | `CLEANING_STATES` const, area resolution, cleaning info mapping                       |
 
 See [Runtime Handlers Pipeline](Runtime-Handlers-Pipeline) for dispatch detail.
 
@@ -120,13 +120,13 @@ src/
 
 ## What NOT to Change
 
-| File/Module | Reason to keep as-is |
-|-------------|----------------------|
+| File/Module                     | Reason to keep as-is                       |
+| ------------------------------- | ------------------------------------------ |
 | `serviceContainer.ts` (261 LOC) | Central DI — appropriate size for its role |
-| `behaviors/` (23 files) | Well-bounded, one behavior per file |
-| `services/` (19 files) | Clean single-responsibility services |
-| `core/` ports & interfaces | Hexagonal boundary working correctly |
-| `cli/` module | Well-isolated from main codebase |
+| `behaviors/` (23 files)         | Well-bounded, one behavior per file        |
+| `services/` (19 files)          | Clean single-responsibility services       |
+| `core/` ports & interfaces      | Hexagonal boundary working correctly       |
+| `cli/` module                   | Well-isolated from main codebase           |
 
 ---
 

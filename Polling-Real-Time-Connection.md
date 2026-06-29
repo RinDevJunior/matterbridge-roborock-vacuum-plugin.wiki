@@ -8,10 +8,10 @@ This page documents how the plugin keeps device state up to date through a combi
 
 The plugin supports two real-time push paths depending on the device's protocol version:
 
-| Protocol | Real-Time Listener | Transport |
-|---|---|---|
-| V1 / V10 (`"1.0"`, `"L01"`) | `V1StatusListener` | MQTT or local TCP |
-| B01 (`"B01"`) | `B01StatusListener` | Local TCP (Q7/Q10) |
+| Protocol                    | Real-Time Listener  | Transport          |
+| --------------------------- | ------------------- | ------------------ |
+| V1 / V10 (`"1.0"`, `"L01"`) | `V1StatusListener`  | MQTT or local TCP  |
+| B01 (`"B01"`)               | `B01StatusListener` | Local TCP (Q7/Q10) |
 
 When a real-time message arrives, `device.specs.hasRealTimeConnection = true` is set. The cloud polling interval acts as a fallback for stale data, not the primary update path.
 
@@ -34,13 +34,13 @@ Source: `src/platform/burstPollingManager.ts`
 
 Burst polling activates when a device enters an active cleaning or mapping state. It provides faster status refresh during operation without increasing the background poll rate permanently.
 
-| Setting | Value |
-|---|---|
-| Trigger condition | `handleDeviceStatusUpdate` returns `true` (device entered Cleaning or Mapping) |
-| Interval | `BURST_POLLING_INTERVAL_MS = 10_000 ms` (10 seconds) |
-| Per-tick action | `roborockService.requestDeviceStatusOnce(duid)` |
-| Stop condition | `operationalState` becomes Docked or Charging |
-| Double-start guard | Checks `this.timers.has(duid)` before starting a new timer |
+| Setting            | Value                                                                          |
+| ------------------ | ------------------------------------------------------------------------------ |
+| Trigger condition  | `handleDeviceStatusUpdate` returns `true` (device entered Cleaning or Mapping) |
+| Interval           | `BURST_POLLING_INTERVAL_MS = 10_000 ms` (10 seconds)                           |
+| Per-tick action    | `roborockService.requestDeviceStatusOnce(duid)`                                |
+| Stop condition     | `operationalState` becomes Docked or Charging                                  |
+| Double-start guard | Checks `this.timers.has(duid)` before starting a new timer                     |
 
 Burst polling ensures that when a robot is actively moving and cleaning, the Matter controller sees state changes (map updates, room completions, errors) within 10 seconds rather than waiting for the full refresh interval.
 
@@ -54,10 +54,10 @@ Source: `src/platformRunner.ts:26-44`
 
 The watchdog monitors all robots for stale connections.
 
-| Setting | Value |
-|---|---|
-| Check interval | `WATCHDOG_CHECK_INTERVAL_MS = 60_000 ms` (1 minute) |
-| Stale threshold | `WATCHDOG_THRESHOLD_MS = 5 minutes` |
+| Setting         | Value                                                                     |
+| --------------- | ------------------------------------------------------------------------- |
+| Check interval  | `WATCHDOG_CHECK_INTERVAL_MS = 60_000 ms` (1 minute)                       |
+| Stale threshold | `WATCHDOG_THRESHOLD_MS = 5 minutes`                                       |
 | Action on stale | Logs an error (`robot.lastUpdateAt < Date.now() - WATCHDOG_THRESHOLD_MS`) |
 
 The watchdog is **logging-only** — it does not trigger a reconnect or re-fetch itself. It is the operator's signal that a device may have gone offline or lost its connection. Started via `platformRunner.startWatchdog()` in `onConfigure`, stopped via `platformRunner.stopWatchdog()` in `onShutdown`.

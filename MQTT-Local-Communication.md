@@ -8,10 +8,10 @@ This page documents how the plugin establishes and manages communication with Ro
 
 The plugin uses two parallel communication paths for each device:
 
-| Path | Protocol | Transport | When Used |
-|---|---|---|---|
-| Cloud | MQTT (TLS) | TCP → Roborock broker | Always; fallback for secure requests |
-| Local | Custom binary | TCP socket on LAN | When device is on same network and ready |
+| Path  | Protocol      | Transport             | When Used                                |
+| ----- | ------------- | --------------------- | ---------------------------------------- |
+| Cloud | MQTT (TLS)    | TCP → Roborock broker | Always; fallback for secure requests     |
+| Local | Custom binary | TCP socket on LAN     | When device is on same network and ready |
 
 `ClientRouter` arbitrates between the two paths for every outbound request. See [Device Command Execution](Device-Command-Execution) for how this fits into the command dispatch chain.
 
@@ -47,13 +47,13 @@ Source: `src/roborockCommunication/mqtt/mqttClient.ts`
 
 The broker URL comes from `userData.rriot.r.m` returned by the Roborock auth API. Connection parameters are derived from auth data:
 
-| Parameter | Value |
-|---|---|
-| Broker URL | `userdata.rriot.r.m` (typically `mqtts://`) |
-| `clientId` | `md5(u:k).substring(2, 10)` |
-| `username` | same as `clientId` |
-| `password` | `md5(s:k).substring(16)` |
-| `keepalive` | 30 seconds |
+| Parameter   | Value                                       |
+| ----------- | ------------------------------------------- |
+| Broker URL  | `userdata.rriot.r.m` (typically `mqtts://`) |
+| `clientId`  | `md5(u:k).substring(2, 10)`                 |
+| `username`  | same as `clientId`                          |
+| `password`  | `md5(s:k).substring(16)`                    |
+| `keepalive` | 30 seconds                                  |
 
 ### Topics
 
@@ -63,6 +63,7 @@ The broker URL comes from `userData.rriot.r.m` returned by the Roborock auth API
 ### Reconnection Strategy
 
 The MQTT library handles automatic reconnection on drops. Additionally:
+
 - A `setInterval` at `KEEPALIVE_INTERVAL_MS` (60 minutes) force-ends and reconnects the MQTT client to prevent silent stale connections.
 - If the broker returns 5 consecutive authentication errors (code 5), the client enters a 60-minute backoff before retrying.
 
@@ -75,6 +76,7 @@ Source: `src/roborockCommunication/local/udpClient.ts`
 `LocalNetworkUDPClient` listens on UDP port **58866** for device broadcast messages. This is used exclusively for B01 devices (Q7/Q10 product line).
 
 Broadcast message formats:
+
 - **V10**: AES-128-ECB encrypted, key = `qWKYcdQWrbm9hPqe`
 - **L01**: AES-256-GCM encrypted
 
@@ -111,12 +113,12 @@ Source: `src/roborockCommunication/routing/abstractClient.ts`
 
 **Owned resources:**
 
-| Resource | Type | Role |
-|---|---|---|
-| `serializer` | `MessageSerializer` | Encodes outbound messages |
-| `deserializer` | `MessageDeserializer` | Decodes inbound binary frames |
-| `responseBroadcaster` | `ResponseBroadcaster` | Routes decoded messages to registered listeners |
-| `connectionBroadcaster` | `ConnectionBroadcaster` | Pub-sub for connection state events |
+| Resource                | Type                    | Role                                            |
+| ----------------------- | ----------------------- | ----------------------------------------------- |
+| `serializer`            | `MessageSerializer`     | Encodes outbound messages                       |
+| `deserializer`          | `MessageDeserializer`   | Decodes inbound binary frames                   |
+| `responseBroadcaster`   | `ResponseBroadcaster`   | Routes decoded messages to registered listeners |
+| `connectionBroadcaster` | `ConnectionBroadcaster` | Pub-sub for connection state events             |
 
 **Abstract methods** (implemented by concrete subclasses):
 
@@ -134,10 +136,10 @@ Source: `src/roborockCommunication/routing/abstractClient.ts`
 
 **Concrete implementations:**
 
-| Class | Source | Transport |
-|---|---|---|
-| `MQTTClient` | `src/roborockCommunication/mqtt/mqttClient.ts` | TLS MQTT, auto-reconnect, topic-based subscription |
-| `LocalNetworkClient` | `src/roborockCommunication/local/localClient.ts` | LAN TCP, low-latency, 5-second keepalive ping |
+| Class                | Source                                           | Transport                                          |
+| -------------------- | ------------------------------------------------ | -------------------------------------------------- |
+| `MQTTClient`         | `src/roborockCommunication/mqtt/mqttClient.ts`   | TLS MQTT, auto-reconnect, topic-based subscription |
+| `LocalNetworkClient` | `src/roborockCommunication/local/localClient.ts` | LAN TCP, low-latency, 5-second keepalive ping      |
 
 See [Message Listeners Architecture](Message-Listeners-Architecture) for the broadcaster/listener pub-sub pattern hosted by `AbstractClient`.
 

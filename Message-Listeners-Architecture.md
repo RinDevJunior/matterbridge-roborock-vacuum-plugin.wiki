@@ -49,10 +49,10 @@ Registration: `responseBroadcaster.register(listener: AbstractMessageListener)`
 
 `ResponseBroadcasterFactory` routes each inbound `ResponseMessage` to the correct broadcaster based on its protocol version header:
 
-| Protocol version | Broadcaster |
-|---|---|
-| `"1.0"`, `"A01"`, `"L01"` (non-B01) | `V1ResponseBroadcaster` |
-| `"B01"` | `B01ResponseBroadcaster` |
+| Protocol version                    | Broadcaster              |
+| ----------------------------------- | ------------------------ |
+| `"1.0"`, `"A01"`, `"L01"` (non-B01) | `V1ResponseBroadcaster`  |
+| `"B01"`                             | `B01ResponseBroadcaster` |
 
 The factory reads `response.header.version` first, then falls back to the stored protocol for the `duid` via `context.getMQTTProtocolVersion(duid)`.
 
@@ -102,31 +102,31 @@ Handles push messages for B01 protocol devices (Q7 and Q10 product lines).
 
 Individual DPS key updates. State is accumulated across messages in `lastState`, `lastBattery`, `lastSuctionPower`, etc.:
 
-| DPS key | `Q10RequestCode` | Field |
-|---|---|---|
-| 120 | `error_code` | Vacuum error code |
-| 121 | `state` | Operation status |
-| 122 | `battery` | Battery percentage |
-| 123 | `fan_power` | Suction power (wire 1–8 → V1 range 101–108) |
-| 124 | `water_box_mode` | Water flow (wire 0–3 → V1 range 200–203) |
-| 133 | `charge_status` | Charge status |
-| 6 | `clean_time` | Cleaning time |
-| 7 | `clean_area` | Cleaning area |
-| 138 | `clean_task_type` | Current clean task type |
+| DPS key | `Q10RequestCode`  | Field                                       |
+| ------- | ----------------- | ------------------------------------------- |
+| 120     | `error_code`      | Vacuum error code                           |
+| 121     | `state`           | Operation status                            |
+| 122     | `battery`         | Battery percentage                          |
+| 123     | `fan_power`       | Suction power (wire 1–8 → V1 range 101–108) |
+| 124     | `water_box_mode`  | Water flow (wire 0–3 → V1 range 200–203)    |
+| 133     | `charge_status`   | Charge status                               |
+| 6       | `clean_time`      | Cleaning time                               |
+| 7       | `clean_area`      | Cleaning area                               |
+| 138     | `clean_task_type` | Current clean task type                     |
 
 ### Q7 response path (`tryHandleQ7Response`)
 
 DPS key `Q7RequestCode.query_response` (10001), JSON envelope `{ "method": "prop.get" | "prop.post", "data": {...} }`:
 
-| Q7 data field | Conversion |
-|---|---|
-| `status` | → `OperationStatusCode` |
-| `quantity` | → battery percentage |
-| `fault` | → vacuum error code |
-| `wind` (1–5) | → V1 suction range via `q7WindToV1()` |
-| `water` (1–3) | → V1 water range via `q7WaterToV1()` (adds 200) |
-| `clean_path_preference` | → mop route |
-| `cleaning_area`, `cleaning_time` | → service area update |
+| Q7 data field                    | Conversion                                      |
+| -------------------------------- | ----------------------------------------------- |
+| `status`                         | → `OperationStatusCode`                         |
+| `quantity`                       | → battery percentage                            |
+| `fault`                          | → vacuum error code                             |
+| `wind` (1–5)                     | → V1 suction range via `q7WindToV1()`           |
+| `water` (1–3)                    | → V1 water range via `q7WaterToV1()` (adds 200) |
+| `clean_path_preference`          | → mop route                                     |
+| `cleaning_area`, `cleaning_time` | → service area update                           |
 
 ---
 
@@ -177,6 +177,7 @@ Source: `src/roborockCommunication/routing/listeners/connectionBroadcaster.ts`
 Pub-sub for connection lifecycle events (connected, disconnected, offline, close, error, reconnect). Events are dispatched to all registered `AbstractConnectionListener` instances in registration order.
 
 Consumed by:
+
 - `ConnectionStateListener` — manages reconnect backoff and keepalive
 - `DisconnectNotificationListener` — triggers email notifications on disconnect
 

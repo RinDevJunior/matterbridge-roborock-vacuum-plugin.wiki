@@ -8,13 +8,13 @@ Message dispatchers translate application-layer commands into protocol-specific 
 
 Source: `src/roborockCommunication/protocol/dispatcher/`
 
-| File | Description |
-|---|---|
-| `dispatcherFactory.ts` | `MessageDispatcherFactory` — selects dispatcher from `pv` + model suffix |
-| `abstractMessageDispatcher.ts` | `AbstractMessageDispatcher` interface — defines the full command API |
-| `V10MessageDispatcher.ts` | V1/L01 protocol — named JSON-RPC method calls, inline map responses |
-| `Q7MessageDispatcher.ts` | B01/Q7 protocol — DPS key 10001 JSON envelope, fire-and-forget |
-| `Q10MessageDispatcher.ts` | B01/Q10 protocol — individual DPS key updates, fire-and-forget |
+| File                           | Description                                                              |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `dispatcherFactory.ts`         | `MessageDispatcherFactory` — selects dispatcher from `pv` + model suffix |
+| `abstractMessageDispatcher.ts` | `AbstractMessageDispatcher` interface — defines the full command API     |
+| `V10MessageDispatcher.ts`      | V1/L01 protocol — named JSON-RPC method calls, inline map responses      |
+| `Q7MessageDispatcher.ts`       | B01/Q7 protocol — DPS key 10001 JSON envelope, fire-and-forget           |
+| `Q10MessageDispatcher.ts`      | B01/Q10 protocol — individual DPS key updates, fire-and-forget           |
 
 ---
 
@@ -24,12 +24,12 @@ Source: `src/roborockCommunication/protocol/dispatcher/dispatcherFactory.ts`
 
 `MessageDispatcherFactory.getMessageDispatcher(version, modelCode)` applies the following selection logic:
 
-| Condition | Dispatcher |
-|---|---|
-| `pv = "1.0"` | `V10MessageDispatcher` |
-| `pv = "L01"` | `V10MessageDispatcher` |
+| Condition                         | Dispatcher             |
+| --------------------------------- | ---------------------- |
+| `pv = "1.0"`                      | `V10MessageDispatcher` |
+| `pv = "L01"`                      | `V10MessageDispatcher` |
 | `pv = "B01"` + model suffix `ss*` | `Q10MessageDispatcher` |
-| `pv = "B01"` + model suffix `sc*` | `Q7MessageDispatcher` |
+| `pv = "B01"` + model suffix `sc*` | `Q7MessageDispatcher`  |
 
 The model suffix is extracted as `model.split('.').at(-1)`. An unsupported B01 model suffix throws an error. See [Roborock Protocol & Wire Format](Roborock-Protocol-Wire-Format) for the full dispatcher selection table context.
 
@@ -82,22 +82,22 @@ Source: `src/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.ts`
 - `supportsMapQueryResponse = true` — map queries return inline results via `client.query()`
 - Uses named JSON-RPC method calls:
 
-| Method | Wire command |
-|---|---|
-| `getDeviceStatus` | `get_prop ['get_status']` (send-only) |
-| `goHome` | `app_charge` |
-| `startCleaning` | `app_start` |
-| `startRoomCleaning` | `app_segment_clean` |
-| `pauseCleaning` | `app_pause` |
-| `resumeCleaning` | `app_resume` |
-| `resumeRoomCleaning` | `resume_segment_clean` |
-| `stopCleaning` | `app_stop` |
-| `findMyRobot` | `find_me` |
-| `getMapInfo` | `get_multi_maps_list` (query) |
-| `getRoomMap` | `get_room_mapping` (query) |
-| `getHomeMap` | `get_map_v1` (secure query) |
-| `switchMap` | `load_multi_map` |
-| `getCleanModeData` | `get_custom_mode` + `get_water_box_custom_mode` + `get_mop_mode` |
+| Method               | Wire command                                                     |
+| -------------------- | ---------------------------------------------------------------- |
+| `getDeviceStatus`    | `get_prop ['get_status']` (send-only)                            |
+| `goHome`             | `app_charge`                                                     |
+| `startCleaning`      | `app_start`                                                      |
+| `startRoomCleaning`  | `app_segment_clean`                                              |
+| `pauseCleaning`      | `app_pause`                                                      |
+| `resumeCleaning`     | `app_resume`                                                     |
+| `resumeRoomCleaning` | `resume_segment_clean`                                           |
+| `stopCleaning`       | `app_stop`                                                       |
+| `findMyRobot`        | `find_me`                                                        |
+| `getMapInfo`         | `get_multi_maps_list` (query)                                    |
+| `getRoomMap`         | `get_room_mapping` (query)                                       |
+| `getHomeMap`         | `get_map_v1` (secure query)                                      |
+| `switchMap`          | `load_multi_map`                                                 |
+| `getCleanModeData`   | `get_custom_mode` + `get_water_box_custom_mode` + `get_mop_mode` |
 
 ---
 
@@ -124,20 +124,20 @@ Source: `src/roborockCommunication/protocol/dispatcher/Q10MessageDispatcher.ts`
 - Message shape: individual DPS key-value updates (no JSON envelope)
 - Key DPS codes used for commands (`Q10RequestCode` enum values):
 
-| `Q10RequestCode` | Value | Field |
-|---|---|---|
-| `state` | 121 | Operation status |
-| `battery` | 122 | Battery percentage |
-| `fan_power` | 123 | Suction power |
-| `water_box_mode` | 124 | Water flow mode |
-| `charge_status` | 133 | Charge status |
-| `error_code` | 120 | Vacuum error code |
-| `app_start` | 201 | Start cleaning |
-| `app_charge` | 203 | Go home |
-| `app_pause` | 204 | Pause cleaning |
-| `app_resume` | 205 | Resume cleaning |
-| `app_stop` | 206 | Stop cleaning |
-| `common_request` | 101 | Map info / multimap request |
+| `Q10RequestCode` | Value | Field                       |
+| ---------------- | ----- | --------------------------- |
+| `state`          | 121   | Operation status            |
+| `battery`        | 122   | Battery percentage          |
+| `fan_power`      | 123   | Suction power               |
+| `water_box_mode` | 124   | Water flow mode             |
+| `charge_status`  | 133   | Charge status               |
+| `error_code`     | 120   | Vacuum error code           |
+| `app_start`      | 201   | Start cleaning              |
+| `app_charge`     | 203   | Go home                     |
+| `app_pause`      | 204   | Pause cleaning              |
+| `app_resume`     | 205   | Resume cleaning             |
+| `app_stop`       | 206   | Stop cleaning               |
+| `common_request` | 101   | Map info / multimap request |
 
 - State accumulation pattern: incremental updates; `B01StatusListener` accumulates `lastState`, `lastBattery`, `lastSuctionPower`, `lastWaterFlow` across separate DPS messages.
 
@@ -147,12 +147,12 @@ Source: `src/roborockCommunication/protocol/dispatcher/Q10MessageDispatcher.ts`
 
 Source: `src/roborockCommunication/enums/protocolVersion.ts`
 
-| `ProtocolVersion` | String value | Devices |
-|---|---|---|
-| `V1` | `"1.0"` | A01 and most standard Roborock models |
-| `A01` | `"A01"` | A01 variant |
-| `L01` | `"L01"` | L01 (uses V10 dispatcher + AES-256-GCM encryption) |
-| `B01` | `"B01"` | Q7 (sc*), Q10 (ss*), and other B01 derivatives |
+| `ProtocolVersion` | String value | Devices                                            |
+| ----------------- | ------------ | -------------------------------------------------- |
+| `V1`              | `"1.0"`      | A01 and most standard Roborock models              |
+| `A01`             | `"A01"`      | A01 variant                                        |
+| `L01`             | `"L01"`      | L01 (uses V10 dispatcher + AES-256-GCM encryption) |
+| `B01`             | `"B01"`      | Q7 (sc*), Q10 (ss*), and other B01 derivatives     |
 
 `NewProtocolVersion` enum (`V1`, `B01_Q7`, `B01_Q10`) is used as the internal key for the dispatcher map in `MessageDispatcherFactory`.
 
