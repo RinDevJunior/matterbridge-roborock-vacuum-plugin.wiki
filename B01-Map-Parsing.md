@@ -16,6 +16,7 @@ Source: `src/roborockCommunication/map/b01/`
 | `types.ts`              | `B01RoomInfo`, `B01Pose`, `B01RoomMatrix`, `B01MapInfo`                                  |
 | `b01MapParser.ts`       | Decrypt → inflate → protobuf decode; extracts rooms, map ID, `currentPose`, `roomMatrix` |
 | `roomMatrixResolver.ts` | `resolveRoomFromPose()` — safe no-op (always returns `undefined`)                        |
+| `roomNameNormalizer.ts` | `normalizeB01RoomName()` — pure normalizer for B01/Q10 firmware room names               |
 
 V1 (legacy protocol) map parsing lives separately under `src/roborockCommunication/map/v1/` (renamed from `legacy/`).
 
@@ -79,6 +80,25 @@ Q10-only debugging command. Fetches the B01 map binary push (`Protocol.map_respo
 Does **not** change live Matterbridge behavior. Use on a real Q10 to confirm firmware sends pose/matrix data before Phase 2.
 
 See [CLI Tool](CLI-Tool-Domain) for invocation alongside other CLI commands.
+
+---
+
+## Room Name Normalizer (`normalizeB01RoomName`)
+
+Source: `src/roborockCommunication/map/b01/roomNameNormalizer.ts`
+
+Pure function applied by `MapInfoListener.tryParseB01MapBinary()` to every `iot_name` value before it is stored in a `MapRoomDto`.
+
+Normalization rules (applied in order):
+
+1. **`rr_*` token** — strips `rr_` prefix, replaces underscores with spaces, applies title case → `"rr_bedroom"` → `"Bedroom"`.
+2. **`roomTypeId` lookup** — if the raw name matches a known firmware type key, substitutes the human-readable label.
+3. **`roomN` pattern** — if the raw name is a bare numeric ID like `"room5"`, converts to `"Room 5"`.
+4. **Pass-through** — names that match none of the above are returned unchanged (already user-friendly Q7 protobuf names typically fall here).
+
+The function never throws and never returns an empty string; the original value is the final fallback.
+
+Applied at: `mapInfoListener.ts` `tryParseB01MapBinary()` — `iot_name` field of each `MapRoomDto` built from `roomDataInfo`.
 
 ---
 

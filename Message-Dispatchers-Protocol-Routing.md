@@ -114,6 +114,15 @@ Source: `src/roborockCommunication/protocol/dispatcher/Q7MessageDispatcher.ts`
 - Water flow conversion: Q7 `water` (1–3) → V1 range (201–203)
 - `getSerialNumber` returns `duid` (Q7 does not support network info query)
 
+Selected wire commands:
+
+| Method         | Wire method / params                                                                                                         |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `getRoomMap`   | `service.get_map_list` (map list query; fire-and-forget)                                                                     |
+| `getRoomMapV2` | `get_room_mapping` with `{ force: 1, map_type: 0 }` — triggers device to push updated map binary via `Protocol.map_response` |
+
+> **R1 alignment (2026-07-03):** `getRoomMap`/`getRoomMapV2` were previously issued with `get_room_mapping_backup_1`. Switched to `get_room_mapping` with `{ force: 1, map_type: 0 }` to align with the reference codebase (`service.upload_by_maptype` family). Q7 hardware validation still recommended.
+
 ---
 
 ## Q10MessageDispatcher (Q10/B01 protocol)

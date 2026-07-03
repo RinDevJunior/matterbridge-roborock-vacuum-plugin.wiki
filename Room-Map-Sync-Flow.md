@@ -93,7 +93,7 @@ Registered per-device in `ConnectionService` when the device connects. Handles a
 - Reads `Protocol.map_response` DPS key (binary buffer).
 - Skipped for V1 protocol devices.
 - Decrypts using device model short-code and serial number via `B01MapParser`.
-- Extracts room IDs, color IDs, and names; combines with `pendingB01MapInfo` (map list from prior push).
+- Extracts room IDs, color IDs, and names; each name is normalized via `normalizeB01RoomName` (strips `rr_*` firmware prefixes, applies title case) before being stored; combines with `pendingB01MapInfo` (map list from prior push).
 - Calls `updateAreas` with the combined `RoomMap` + `MapInfo`.
 - Fires `onActiveMapChanged` if map ID is embedded in the binary.
 
