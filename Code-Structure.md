@@ -161,7 +161,8 @@ src/module.ts (RoborockMatterbridgePlatform)
     ├── helper/                  # Helper utilities
     ├── local/                   # Local network clients
     ├── map/                     # Map binary parsers
-    │   └── legacy/              # V1 binary map parser (CLI prototype)
+    │   ├── b01/                 # B01 protobuf map parser (Q7/Q10)
+    │   └── v1/                  # V1 binary map parser (CLI prototype)
     ├── models/                  # Data models and DTOs
     │   └── home/                # Home/room DTOs and mappers
     ├── mqtt/                    # MQTT communication
@@ -573,7 +574,12 @@ src/
 │   │   └── sequence.ts
 │   │
 │   └── map/                     # Map binary parsers
-│       └── legacy/              # V1 binary map parser (prototype, CLI only)
+│       ├── b01/                 # B01 protobuf map parser (Q7/Q10)
+│       │   ├── roborockProto.ts # SCMap.RobotMap inline protobuf schema
+│       │   ├── types.ts         # B01MapInfo, B01Pose, B01RoomMatrix, B01RoomInfo
+│       │   ├── b01MapParser.ts  # decrypt/inflate/decode; rooms + currentPose + roomMatrix
+│       │   └── roomMatrixResolver.ts # resolveRoomFromPose (Phase 1 safe no-op)
+│       └── v1/                  # V1 binary map parser (prototype, CLI only)
 │           ├── types.ts         # LegacyMapData, image/segment/robot types
 │           ├── v1MapDecryptor.ts # decryptAndUnzipV1Map: strip envelope, AES-128-CBC(serializeNonce), gunzip
 │           └── mapParser.ts     # LegacyMapParser: parse protocol-301 blocks, resolveCurrentRoom
@@ -1110,7 +1116,12 @@ roborockCommunication/
 │   ├── handlers/                # Message handlers
 │   └── listeners/               # Message listeners
 ├── map/                         # Map binary parsers
-│   └── legacy/                  # V1 binary map parser (CLI prototype)
+│   ├── b01/                     # B01 protobuf map parser (Q7/Q10)
+│   │   ├── roborockProto.ts
+│   │   ├── types.ts
+│   │   ├── b01MapParser.ts
+│   │   └── roomMatrixResolver.ts
+│   └── v1/                      # V1 binary map parser (CLI prototype)
 │       ├── types.ts             # LegacyMapData, image/segment/robot types
 │       ├── v1MapDecryptor.ts    # decryptAndUnzipV1Map: strip envelope, AES-128-CBC(serializeNonce), gunzip
 │       └── mapParser.ts         # LegacyMapParser: parse protocol-301 blocks, resolveCurrentRoom
@@ -1276,14 +1287,14 @@ Located in: [src/cli/](../src/cli/) (entry point: [src/cli.ts](../src/cli.ts))
 
 A standalone command-line tool for interacting with Roborock devices directly, independent of Matterbridge - useful for debugging and exploring device capabilities.
 
-- `main.ts` - command dispatcher for: `login`, `devices`, `status`, `start`, `stop`, `pause`, `resume`, `ping`, `room-info`, `map-info`, `legacy-map-info`, `clean-mode`, `network-info`, `scenes`, `custom`
+- `main.ts` - command dispatcher for: `login`, `devices`, `status`, `start`, `stop`, `pause`, `resume`, `ping`, `room-info`, `map-info`, `legacy-map-info`, `b01-pose-info`, `clean-mode`, `network-info`, `scenes`, `custom`
 - `connection.ts` - builds a `ClientRouter` + message dispatcher and connects to a device
 - `session.ts` - loads/saves the CLI session (cached `UserData`, `DEFAULT_BASE_URL`) to disk
 - `deviceBuilder.ts` - builds `Device` instances for CLI use
 - `loggingMessageListener.ts` - logs incoming device messages to the console
 - `utils.ts` - `parseArgs`/`prompt` helpers
 - `help.ts` / `types.ts` - help text and `CliSession`/shared CLI types
-- `commands/` - one file per command (thin wrappers calling into `connection.ts` + `RoborockService`/dispatcher methods): `login`, `devices`, `status`, `start`, `stop`, `pause`, `resume`, `ping`, `rooms`, `mapInfo`, `legacyMapInfo`, `cleanMode`, `networkInfo`, `scenes`, `custom`
+- `commands/` - one file per command (thin wrappers calling into `connection.ts` + `RoborockService`/dispatcher methods): `login`, `devices`, `status`, `start`, `stop`, `pause`, `resume`, `ping`, `rooms`, `mapInfo`, `legacyMapInfo`, `b01PoseInfo`, `cleanMode`, `networkInfo`, `scenes`, `custom`
 
 ---
 
@@ -1535,7 +1546,8 @@ src/tests/
 │   ├── adapters/           # Adapter tests
 │   ├── api/                # API client tests
 │   ├── broadcast/          # Message routing tests
-│   ├── map/legacy/         # Legacy V1 map parser tests
+│   ├── map/v1/             # V1 map parser tests
+│   └── map/b01/            # B01 map parser + roomMatrixResolver tests
 │   └── ...
 ├── services/               # Service layer tests
 └── testData/               # Mock data and fixtures

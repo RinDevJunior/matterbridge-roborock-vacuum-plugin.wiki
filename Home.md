@@ -23,6 +23,7 @@ Plugin integrating Roborock vacuum cleaners into the Matter ecosystem via Matter
 | [Message Dispatchers & Protocol Routing](Message-Dispatchers-Protocol-Routing) | V10/Q7/Q10 dispatcher selection; protocol-specific field encoding                 |
 | [Feature Flags & Device Capabilities](Feature-Flags-Device-Capabilities)       | `featureSetDecoder` Groups A–G; feature-flag-gated clean modes                    |
 | [Room / Map Data Pipeline](Room-Map-Data-Pipeline)                             | DTO → Mapper → application model transformation; `AreaManagementService` endpoint |
+| [B01 Map Parsing](B01-Map-Parsing)                                             | B01 protobuf map decode; Phase 1 CLI pose probe (`b01-pose-info`); Phase 2 deferred |
 
 ---
 
@@ -36,7 +37,6 @@ Planned wiki pages (see main-repo `docs/wiki-gap-checklist/wiki-gap-checklist.md
 
 | Page                            | Description                                               |
 | ------------------------------- | --------------------------------------------------------- |
-| B01 Map Parsing                 | Protobuf map decode for B01 protocol devices              |
 | Home Data Sync Runtime          | Cloud polling fallback via `updateFromHomeData`           |
 | Protocol Builders & Serializers | Outbound message encoding per protocol version            |
 | Types & Message Contracts       | `NotifyMessageTypes`, `MessagePayload`, shared interfaces |

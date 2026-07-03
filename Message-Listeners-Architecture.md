@@ -142,7 +142,7 @@ On each `onMessage()` call, five `tryParse*` methods run in sequence:
 2. `tryParseV1RoomMap` — raw room mapping array in `rpc_response` / `general_response`
 3. `tryParseB01MapInfo` — Q10 DPS key `Q10RequestCode.multimap` (61)
 4. `tryParseB01RoomMap` — Q7 `query_response` (10001) with `method = 'service.get_map_list'`
-5. `tryParseB01MapBinary` — decrypts `Protocol.map_response` binary via `B01MapParser`
+5. `tryParseB01MapBinary` — decrypts `Protocol.map_response` binary via `B01MapParser` (rooms/map ID for production; `currentPose`/`roomMatrix` decoded but unused until Phase 2 — see [B01 Map Parsing](B01-Map-Parsing))
 
 DTO → Model transformation path:
 

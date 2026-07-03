@@ -97,6 +97,8 @@ Registered per-device in `ConnectionService` when the device connects. Handles a
 - Calls `updateAreas` with the combined `RoomMap` + `MapInfo`.
 - Fires `onActiveMapChanged` if map ID is embedded in the binary.
 
+`B01MapParser` also decodes `currentPose` (field 8) and raw `roomMatrix` bytes (field 13) from the RobotMap protobuf, but production `MapInfoListener` does not use them yet — pose-to-room resolution and live `currentArea` wiring are **Phase 2 (deferred)**. Phase 1 exposes decode via the `b01-pose-info` CLI only. See [B01 Map Parsing](B01-Map-Parsing).
+
 ---
 
 ## 4. Area Update (`MapInfoListener.updateAreas`)

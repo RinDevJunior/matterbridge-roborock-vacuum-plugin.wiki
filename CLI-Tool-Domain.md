@@ -27,6 +27,7 @@ Source: `src/cli/main.ts`
 | `room-info`       | Lists all rooms and their numeric IDs (for use with room-cleaning commands)                                                                                                                                                              |
 | `map-info`        | Lists available maps                                                                                                                                                                                                                     |
 | `legacy-map-info` | V1 vacuums only: fetches live binary map (`get_map_v1`), decrypts the Protocol 301 push inner layer, resolves robot position to a room segment (enriched with room names from `get_multi_maps_list`), and prints position + segment list |
+| `b01-pose-info`   | Q10/B01 only (experimental): fetches B01 map binary, decodes `currentPose` and raw `roomMatrix` bytes from the RobotMap protobuf, prints pose + room list; room-from-pose resolution is a safe no-op until Phase 2 |
 | `clean-mode`      | Retrieves and displays the current clean mode settings                                                                                                                                                                                   |
 | `network-info`    | Returns device network information: IP address, MAC address, WiFi SSID                                                                                                                                                                   |
 | `scenes`          | Lists all Roborock scenes / routines configured for the device                                                                                                                                                                           |
@@ -106,7 +107,7 @@ The `userData.rriot` fields are sufficient to reconstruct both the MQTT connecti
 
 ## Legacy Map Decryption (`legacy-map-info`)
 
-Source: `src/roborockCommunication/map/legacy/v1MapDecryptor.ts`, `src/cli/commands/legacyMapInfo.ts`
+Source: `src/roborockCommunication/map/v1/v1MapDecryptor.ts`, `src/cli/commands/legacyMapInfo.ts`
 
 The Protocol 301 map push arrives from `ClientRouter` **outer-decrypted only** — it is not a ready-to-parse `"rr"` binary. Before `LegacyMapParser.parse()` can run, the CLI must decrypt an inner layer:
 
@@ -130,3 +131,19 @@ Both `map-info` and `legacy-map-info` resolve the active map and its room names 
 - `roomDisplayName(segmentId, namedRooms)` — looks up a segment's name, returning `''` (caller renders `(unnamed)`) when not found.
 
 `legacy-map-info` requests the V1 map binary, `get_multi_maps_list`, and device status **in parallel** (three concurrent pushes) and enriches the segment list and current-room output with names from the active map. `map-info` already fetched the map list and status this way; it now imports the same helpers instead of duplicating the logic. Names are only ever taken from the **active** map — if active-map detection fails, all segments show `(unnamed)` rather than guessing from another floor plan.
+
+---
+
+## B01 Pose Probe (`b01-pose-info`) — Phase 1
+
+Source: `src/cli/commands/b01PoseInfo.ts`, `src/roborockCommunication/map/b01/b01MapParser.ts`, `src/roborockCommunication/map/b01/roomMatrixResolver.ts`
+
+Q10 debugging command for validating live pose data from real hardware. Does not affect production Matterbridge behavior.
+
+1. Connects via `connectDevice` (same path as other CLI commands; optional `--local`).
+2. Sends `getMapInfo` and waits for a `Protocol.map_response` binary push.
+3. Decrypts and parses via `B01MapParser.parseRoomsFromEncryptedBinary`.
+4. Calls `resolveRoomFromPose(currentPose, roomMatrix)` — currently always `undefined` (intentional safe no-op).
+5. Prints pose, resolved room (or "could not determine"), raw room list, and `roomMatrix` byte length.
+
+Use this on a real Q10 before enabling Phase 2 production wiring. See [B01 Map Parsing](B01-Map-Parsing) for protobuf fields and deferred Phase 2 scope.
