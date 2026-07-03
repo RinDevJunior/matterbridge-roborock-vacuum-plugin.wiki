@@ -10,12 +10,12 @@ Protobuf map decode for B01 protocol devices (Q7/Q10). Covers the shared `B01Map
 
 Source: `src/roborockCommunication/map/b01/`
 
-| File | Role |
-| ---- | ---- |
-| `roborockProto.ts` | Inline protobuf schema for `SCMap.RobotMap` and nested messages |
-| `types.ts` | `B01RoomInfo`, `B01Pose`, `B01RoomMatrix`, `B01MapInfo` |
-| `b01MapParser.ts` | Decrypt → inflate → protobuf decode; extracts rooms, map ID, `currentPose`, `roomMatrix` |
-| `roomMatrixResolver.ts` | `resolveRoomFromPose()` — safe no-op (always returns `undefined`) |
+| File                    | Role                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `roborockProto.ts`      | Inline protobuf schema for `SCMap.RobotMap` and nested messages                          |
+| `types.ts`              | `B01RoomInfo`, `B01Pose`, `B01RoomMatrix`, `B01MapInfo`                                  |
+| `b01MapParser.ts`       | Decrypt → inflate → protobuf decode; extracts rooms, map ID, `currentPose`, `roomMatrix` |
+| `roomMatrixResolver.ts` | `resolveRoomFromPose()` — safe no-op (always returns `undefined`)                        |
 
 V1 (legacy protocol) map parsing lives separately under `src/roborockCommunication/map/v1/` (renamed from `legacy/`).
 
@@ -27,12 +27,12 @@ Source: `src/roborockCommunication/map/b01/roborockProto.ts`
 
 Relevant fields on `SCMap.RobotMap`:
 
-| Field | # | Type | Phase 1 status |
-| ----- | - | ---- | -------------- |
-| `mapHead` | 3 | `MapHeadInfo` | Used — active map ID |
-| `currentPose` | 8 | `DeviceCurrentPoseInfo` (`x`, `y`, `phi`) | Decoded; CLI only |
-| `roomDataInfo` | 12 | repeated `RoomDataInfo` | Used — room list for Matter sync |
-| `roomMatrix` | 13 | `DeviceRoomMatrix` (`bytes matrix`) | Raw bytes captured; **not decoded** |
+| Field          | #   | Type                                      | Phase 1 status                      |
+| -------------- | --- | ----------------------------------------- | ----------------------------------- |
+| `mapHead`      | 3   | `MapHeadInfo`                             | Used — active map ID                |
+| `currentPose`  | 8   | `DeviceCurrentPoseInfo` (`x`, `y`, `phi`) | Decoded; CLI only                   |
+| `roomDataInfo` | 12  | repeated `RoomDataInfo`                   | Used — room list for Matter sync    |
+| `roomMatrix`   | 13  | `DeviceRoomMatrix` (`bytes matrix`)       | Raw bytes captured; **not decoded** |
 
 ---
 

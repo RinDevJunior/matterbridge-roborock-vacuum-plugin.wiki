@@ -16,13 +16,13 @@ Plugin integrating Roborock vacuum cleaners into the Matter ecosystem via Matter
 
 ## Message & Protocol Flow
 
-| Page                                                                           | Description                                                                       |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| [Runtime Handlers Pipeline](Runtime-Handlers-Pipeline)                         | PlatformRunner dispatch to handler functions; burst polling trigger               |
-| [Message Listeners Architecture](Message-Listeners-Architecture)               | Broadcaster/listener pub-sub pattern; V1/B01/MapInfo listener detail              |
-| [Message Dispatchers & Protocol Routing](Message-Dispatchers-Protocol-Routing) | V10/Q7/Q10 dispatcher selection; protocol-specific field encoding                 |
-| [Feature Flags & Device Capabilities](Feature-Flags-Device-Capabilities)       | `featureSetDecoder` Groups A–G; feature-flag-gated clean modes                    |
-| [Room / Map Data Pipeline](Room-Map-Data-Pipeline)                             | DTO → Mapper → application model transformation; `AreaManagementService` endpoint |
+| Page                                                                           | Description                                                                         |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| [Runtime Handlers Pipeline](Runtime-Handlers-Pipeline)                         | PlatformRunner dispatch to handler functions; burst polling trigger                 |
+| [Message Listeners Architecture](Message-Listeners-Architecture)               | Broadcaster/listener pub-sub pattern; V1/B01/MapInfo listener detail                |
+| [Message Dispatchers & Protocol Routing](Message-Dispatchers-Protocol-Routing) | V10/Q7/Q10 dispatcher selection; protocol-specific field encoding                   |
+| [Feature Flags & Device Capabilities](Feature-Flags-Device-Capabilities)       | `featureSetDecoder` Groups A–G; feature-flag-gated clean modes                      |
+| [Room / Map Data Pipeline](Room-Map-Data-Pipeline)                             | DTO → Mapper → application model transformation; `AreaManagementService` endpoint   |
 | [B01 Map Parsing](B01-Map-Parsing)                                             | B01 protobuf map decode; Phase 1 CLI pose probe (`b01-pose-info`); Phase 2 deferred |
 
 ---
