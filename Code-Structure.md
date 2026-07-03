@@ -160,6 +160,8 @@ src/module.ts (RoborockMatterbridgePlatform)
     ├── enums/                   # Enumerations
     ├── helper/                  # Helper utilities
     ├── local/                   # Local network clients
+    ├── map/                     # Map binary parsers
+    │   └── legacy/              # V1 binary map parser (CLI prototype)
     ├── models/                  # Data models and DTOs
     │   └── home/                # Home/room DTOs and mappers
     ├── mqtt/                    # MQTT communication
@@ -570,6 +572,11 @@ src/
 │   │   ├── nameDecoder.ts
 │   │   └── sequence.ts
 │   │
+│   └── map/                     # Map binary parsers
+│       └── legacy/              # V1 binary map parser (prototype, CLI only)
+│           ├── types.ts         # LegacyMapData, image/segment/robot types
+│           ├── v1MapDecryptor.ts # decryptAndUnzipV1Map: strip envelope, AES-128-CBC(serializeNonce), gunzip
+│           └── mapParser.ts     # LegacyMapParser: parse protocol-301 blocks, resolveCurrentRoom
 │
 ├── runtimes/                    # Message runtime handlers
 │   ├── handleCloudMessage.ts
@@ -657,6 +664,7 @@ src/
 │       ├── custom.ts
 │       ├── devices.ts
 │       ├── login.ts
+│       ├── legacyMapInfo.ts
 │       ├── mapInfo.ts
 │       ├── networkInfo.ts
 │       ├── pause.ts
@@ -1101,6 +1109,11 @@ roborockCommunication/
 │   ├── abstractClient.ts
 │   ├── handlers/                # Message handlers
 │   └── listeners/               # Message listeners
+├── map/                         # Map binary parsers
+│   └── legacy/                  # V1 binary map parser (CLI prototype)
+│       ├── types.ts             # LegacyMapData, image/segment/robot types
+│       ├── v1MapDecryptor.ts    # decryptAndUnzipV1Map: strip envelope, AES-128-CBC(serializeNonce), gunzip
+│       └── mapParser.ts         # LegacyMapParser: parse protocol-301 blocks, resolveCurrentRoom
 ├── models/                      # Data models
 │   └── home/                    # Home/room DTOs and mappers
 ├── enums/                       # Enumerations
@@ -1263,14 +1276,14 @@ Located in: [src/cli/](../src/cli/) (entry point: [src/cli.ts](../src/cli.ts))
 
 A standalone command-line tool for interacting with Roborock devices directly, independent of Matterbridge - useful for debugging and exploring device capabilities.
 
-- `main.ts` - command dispatcher for: `login`, `devices`, `status`, `start`, `stop`, `pause`, `resume`, `ping`, `room-info`, `map-info`, `clean-mode`, `network-info`, `scenes`, `custom`
+- `main.ts` - command dispatcher for: `login`, `devices`, `status`, `start`, `stop`, `pause`, `resume`, `ping`, `room-info`, `map-info`, `legacy-map-info`, `clean-mode`, `network-info`, `scenes`, `custom`
 - `connection.ts` - builds a `ClientRouter` + message dispatcher and connects to a device
 - `session.ts` - loads/saves the CLI session (cached `UserData`, `DEFAULT_BASE_URL`) to disk
 - `deviceBuilder.ts` - builds `Device` instances for CLI use
 - `loggingMessageListener.ts` - logs incoming device messages to the console
 - `utils.ts` - `parseArgs`/`prompt` helpers
 - `help.ts` / `types.ts` - help text and `CliSession`/shared CLI types
-- `commands/` - one file per command (thin wrappers calling into `connection.ts` + `RoborockService`/dispatcher methods): `login`, `devices`, `status`, `start`, `stop`, `pause`, `resume`, `ping`, `rooms`, `mapInfo`, `cleanMode`, `networkInfo`, `scenes`, `custom`
+- `commands/` - one file per command (thin wrappers calling into `connection.ts` + `RoborockService`/dispatcher methods): `login`, `devices`, `status`, `start`, `stop`, `pause`, `resume`, `ping`, `rooms`, `mapInfo`, `legacyMapInfo`, `cleanMode`, `networkInfo`, `scenes`, `custom`
 
 ---
 
@@ -1522,6 +1535,7 @@ src/tests/
 │   ├── adapters/           # Adapter tests
 │   ├── api/                # API client tests
 │   ├── broadcast/          # Message routing tests
+│   ├── map/legacy/         # Legacy V1 map parser tests
 │   └── ...
 ├── services/               # Service layer tests
 └── testData/               # Mock data and fixtures
