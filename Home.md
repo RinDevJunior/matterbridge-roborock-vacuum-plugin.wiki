@@ -31,20 +31,19 @@ Plugin integrating Roborock vacuum cleaners into the Matter ecosystem via Matter
 
 - [Email Notifications](Email-Notifications) — SMTP alerts for connection lifecycle events (opt-in)
 
-## Documentation Backlog
+## Reference (Deep Dive)
 
-Planned wiki pages (see main-repo `docs/wiki-gap-checklist/wiki-gap-checklist.md`):
+| Page                                                             | Description                                                 |
+| ---------------------------------------------------------------- | ----------------------------------------------------------- |
+| [Protocol Builders & Serializers](Protocol-Builders-Serializers) | Body builders, encryption serializers, inbound deserializer |
+| [Types & Message Contracts](Types-Message-Contracts)             | `NotifyMessageTypes`, `MessagePayload`, handler routing     |
+| [Error Class Hierarchy](Error-Class-Hierarchy)                   | Typed plugin errors vs Matter operational errors            |
+| [Constants Reference](Constants-Reference)                       | IDs, timeouts, battery, distance, metadata                  |
+| [Supported Devices](Supported-Devices)                           | Tested models, protocol routing, adding new devices         |
+| [Testing Guide](Testing-Guide)                                   | Vitest layout, mocks, CI commands                           |
+| [Troubleshooting](Troubleshooting)                               | Common issues, diagnostics, log collection                  |
 
-| Page                            | Description                                               |
-| ------------------------------- | --------------------------------------------------------- |
-| Home Data Sync Runtime          | Cloud polling fallback via `updateFromHomeData`           |
-| Protocol Builders & Serializers | Outbound message encoding per protocol version            |
-| Types & Message Contracts       | `NotifyMessageTypes`, `MessagePayload`, shared interfaces |
-| Error Class Hierarchy           | Typed errors vs Matter operational errors                 |
-| Constants Reference             | Timeouts, thresholds, plugin metadata                     |
-| Supported Devices               | Tested models and how to add new ones                     |
-| Testing Guide                   | Vitest layout, mocks, conventions                         |
-| Troubleshooting                 | Known issues (e.g. stuck at updating)                     |
+**Partially covered elsewhere:** Home Data Sync Runtime — see [Status Update Flow](Status-Update-Flow) (`updateFromHomeData` cloud polling fallback).
 
 ---
 

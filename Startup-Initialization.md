@@ -41,7 +41,9 @@ Calls `DeviceConfigurator.onConfigureDevice(roborockService)`:
 2. For each vacuum in the registry, calls `configureDevice(vacuum, roborockService)`:
    - `roborockService.initializeMessageClientForLocal(vacuum)` — establishes a local TCP connection to the device IP.
    - If `vacuum.serialNumber` is missing, fetches it via MQTT using the `get_serial_number` RPC call.
-   - Creates a `RoborockVacuumCleaner` Matterbridge endpoint with all supported clean modes, run modes, and routines populated.
+   - `roborockService.setDeviceRooms(duid, homeData.rooms)` — caches cloud room names for mapper name resolution.
+   - `roborockService.resolveInitialAreas(duid)` — **synchronous bootstrap** of map info + room data before the Matter endpoint is created (see [Room / Map Sync Flow](Room-Map-Sync-Flow) §1).
+   - Creates a `RoborockVacuumCleaner` Matterbridge endpoint with pre-resolved `supportedAreas` / `supportedMaps`, plus all supported clean modes, run modes, and routines.
    - Registers an `areasListener` on `AreaManagementService` — when supported maps/areas change, the callback pushes updated data to the Matter ServiceArea cluster.
    - Calls `configureBehavior(...)` to build a `BehaviorDeviceGeneric` with all command handlers wired to the device.
    - Calls `robot.configureHandler(behaviorHandler)` to connect Matter cluster commands to behavior logic.
@@ -49,7 +51,7 @@ Calls `DeviceConfigurator.onConfigureDevice(roborockService)`:
 3. For each configured device: calls `roborockService.activateDeviceNotify(robot.device)` to start local polling.
 4. Calls `platformRunner.requestHomeData()` for the initial cloud data sync.
 5. Calls `platformRunner.activateHandlerFunctions()` to enable routing of incoming device notifications.
-6. For each device: fetches initial map data via `roborockService.getMapInfo(duid)`, `getRoomMap(duid, -1)`, and schedules periodic area refreshes with `startPeriodicAreaRefresh(duid)`.
+6. For each device: schedules periodic area refreshes with `startPeriodicAreaRefresh(duid)` (defaults to every 5 minutes, re-triggers `getMapInfo`). Initial map/room data is **not** fetched here — that happens in step 2 via `resolveInitialAreas`.
 
 ### 5. Completion
 

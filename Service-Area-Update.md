@@ -97,8 +97,42 @@ else                 →  currentArea = null
 
 ---
 
+## SELECT_AREAS Empty Selection — Clean All Rooms
+
+When a controller sends `selectAreas` command with empty `newAreas`, the plugin resolves all rooms of the active map (for global cleaning). This is handled by `RoborockVacuumCleaner.resolveAllRoomsForActiveMap()`:
+
+**Logic:**
+
+1. Attempt to find an active map from currently-selected areas (highest priority).
+2. Fall back to `homeInFo.activeMapId` if available and valid (guards against V10/V1 devices where `activeMapId` is permanently -1).
+3. Else default to the first available map.
+4. Return all area IDs matching that map.
+
+**Critical:** This path does **not** call `trySwitchMap` because the rooms were already resolved from the active map — there is no different map to switch to. This avoids firing an unguarded `switchMap` RPC on V10/V1 protocol devices.
+
+---
+
+## Per-Area Estimated Time & Progress Tracking
+
+Gated by `enableEstimatedEndTime` (requires `enableAdvancedFeature = true`). `shouldPublishEstimatedEndTime()` in `serviceAreaHandler.ts` checks `platform.configManager.isEstimatedEndTimeEnabled` and that the device is in a cleaning state.
+
+`buildProgressUpdate()` accepts an optional `estimatedTimeForActiveArea` parameter. When set on a new progress entry for the active area (at Progress-entry creation, never overwritten after), it populates `ServiceArea.Progress[].estimatedTime`. This field is set only when:
+
+- `enableEstimatedEndTime` is enabled in config.
+- The vacuum is actively cleaning (determined by `shouldPublishEstimatedEndTime`).
+- A single-area selection transitions to cleaning.
+- The remaining time is computed via `computeAreaEstimatedTime()` → rounds remaining seconds based on clean progress.
+
+The session-level `estimatedEndTime` attribute is also published when the same gate passes, using `computeEstimatedEndTimeFromCleanProgress()` from `clean_time` and `clean_percent`.
+
+**Scope:** V1 protocol only. B01/Q7/Q10 devices return `null` for estimated time (no reliable `clean_percent` feed).
+
+---
+
 ## Related Files
 
-- `src/platformRunner.ts` — implementation
+- `src/runtimes/handlers/serviceAreaHandler.ts` — `handleServiceAreaUpdate()`, `buildProgressUpdate()`, `handleActiveMapChanged()`, `shouldPublishEstimatedEndTime()`
+- `src/types/roborockVacuumCleaner.ts` — `resolveAllRoomsForActiveMap()`, `trySwitchMap()`, `SELECT_AREAS` handler
+- `src/share/estimatedEndTime.ts` — `computeAreaEstimatedTime()`, `computeEstimatedEndTimeFromCleanProgress()`
 - `src/types/MessagePayloads.ts` — `ServiceAreaUpdateMessage`
 - `src/roborockCommunication/enums/operationStatusCode.ts` — `OperationStatusCode`

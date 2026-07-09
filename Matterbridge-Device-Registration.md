@@ -16,27 +16,40 @@ Source: `src/platform/deviceConfigurator.ts:85-138`
 
 For each vacuum that passes the discovery filter, `DeviceConfigurator.configureDevice` follows these steps:
 
-### 1. Instantiate the Endpoint
+### 1. Resolve Initial Areas
+
+Before the Matter endpoint is created:
 
 ```typescript
-new RoborockVacuumCleaner(vacuum, homeInfo, configManager, roborockService, log)
+roborockService.setDeviceRooms(vacuum.duid, homeData.rooms);
+const resolved = await roborockService.resolveInitialAreas(vacuum.duid);
+const supportedAreas = resolved.supportedAreas;
+const supportedMaps = resolved.supportedMaps;
 ```
 
-The constructor immediately calls `getSupportedCleanModes`, `getOperationalStates`, and `getRunModeOptions` to populate the cluster's initial attribute values from the device model and feature flags.
+`resolveInitialAreas` performs a **synchronous bootstrap** (always uses query-response `getMapInfo` / `getRoomMap`, even when `enableLiveMapUpdates` is on). When `enableMultipleMap` is enabled, it prefetches rooms for every physical map via `switchMap` + `ensureAreasForMap`, then restores the original active map and re-sorts areas by `mapId`. See [Room / Map Sync Flow](Room-Map-Sync-Flow) §1.
 
-### 2. Register the Areas Listener
+### 2. Instantiate the Endpoint
 
-An `areasListener` callback is registered on `AreaManagementService`. When the plugin receives updated map or room data (e.g. after a room rename), the callback pushes new `supportedMaps` and `supportedAreas` values to the Matter `ServiceArea` cluster on this endpoint.
+```typescript
+new RoborockVacuumCleaner(vacuum, homeInfo, configManager, roborockService, log, supportedAreas, supportedMaps)
+```
 
-### 3. Configure Behavior
+The constructor immediately calls `getSupportedCleanModes`, `getOperationalStates`, and `getRunModeOptions` to populate the cluster's initial attribute values from the device model and feature flags. Pre-resolved areas/maps are written to the `ServiceArea` cluster at construction time.
+
+### 3. Register the Areas Listener
+
+An `areasListener` callback is registered on `AreaManagementService`. When the plugin receives updated map or room data (e.g. after a room rename), the callback pushes new `supportedMaps` and `supportedAreas` values to the Matter `ServiceArea` cluster on this endpoint. Routines (when `showRoutinesAsRoom` is enabled) are appended from `getSupportedRoutines` cache with pseudo-map `ROUTINE_MAP_ID` (999).
+
+### 4. Configure Behavior
 
 `configureBehavior(...)` returns a `BehaviorDeviceGeneric` instance pre-loaded with all command handlers for this device. The behavior configuration includes the `ModeHandlerRegistry`, clean mode list, and run mode configs. See [Device Command Execution](Device-Command-Execution) for the dispatch chain.
 
-### 4. Wire Command Handlers
+### 5. Wire Command Handlers
 
 `robot.configureHandler(behaviorHandler)` connects each Matter cluster command to the corresponding `BehaviorDeviceGeneric` handler.
 
-### 5. Register with Matterbridge (`addDevice`)
+### 6. Register with Matterbridge (`addDevice`)
 
 `addDevice(rvc)` performs the final platform registration:
 

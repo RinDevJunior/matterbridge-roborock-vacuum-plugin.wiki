@@ -109,7 +109,7 @@ Source: `src/services/areaManagementService.ts`
 **Lifecycle**: initialized in `ServiceContainer`. `startPeriodicRefresh` is called after the first successful map data fetch to keep room data fresh.
 
 See [Room / Map Data Pipeline](Room-Map-Data-Pipeline) for the DTO → Model transformation that feeds this service.
-See [Room / Map Sync Flow](../docs/room-map-sync-flow.md) §1–2 for initialization and request paths.
+See [Room / Map Sync Flow](Room-Map-Sync-Flow) §1–2 for initialization and request paths.
 
 ---
 

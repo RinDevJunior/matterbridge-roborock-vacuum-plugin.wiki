@@ -18,6 +18,25 @@ Source: `src/runtimes/handlers/`
 | `serviceAreaHandler.ts`  | `handleServiceAreaUpdate`        | `ServiceAreaUpdateMessage`              |
 | `serviceAreaHandler.ts`  | `handleActiveMapChanged`         | `{ duid, mapId: number }`               |
 
+`deviceStateHandler.ts` also integrates `operationCompletionTracker.ts` (see below).
+
+---
+
+## Operation Completion Tracking
+
+Source: `src/runtimes/handlers/operationCompletionTracker.ts`, called from `deviceStateHandler.ts`
+
+Tracks cleaning/mapping session timing and emits Matter `RvcOperationalState` `operationCompletion` events when a session ends.
+
+| Function                                                  | Purpose                                                                                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `captureSessionSnapshot(robot)`                           | Reads current `runMode`, `operationalState`, `errorStateId` before a status update                                                                      |
+| `captureSessionSnapshotFromResolved(resolvedState)`       | Same, from a `ResolvedState` object                                                                                                                     |
+| `trackOperationSessionTiming(robot, before, after)`       | Records session start time; accumulates pause duration when entering/leaving `Paused`                                                                   |
+| `maybeEmitOperationCompletion(robot, before, after, log)` | When `runMode` transitions out of Cleaning/Mapping, emits `operationCompletion` with `totalOperationalTime` and `pausedTime`, then resets session state |
+
+The event payload (`OperationalState.OperationCompletionEvent`) includes elapsed seconds and optional paused seconds. Emitted via `robot.triggerEvent(RvcOperationalState, 'operationCompletion', ...)`.
+
 ---
 
 ## PlatformRunner Dispatch
@@ -90,7 +109,7 @@ See [Polling & Real-Time Connection](Polling-Real-Time-Connection) for `BurstPol
 
 ## Cross-Links
 
-- [Status Update Flow](../docs/status-update-flow.md) §3–4 — how payloads arrive from listeners
-- [Room / Map Sync Flow](../docs/room-map-sync-flow.md) §5–6 — `ServiceArea` and `ActiveMapChanged` handler context
+- [Status Update Flow](Status-Update-Flow) §3–4 — how payloads arrive from listeners
+- [Room / Map Sync Flow](Room-Map-Sync-Flow) §5–6 — `ServiceArea` and `ActiveMapChanged` handler context
 - [Polling & Real-Time Connection](Polling-Real-Time-Connection) — BurstPollingManager detail
 - [Message Listeners Architecture](Message-Listeners-Architecture) — how listeners build `MessagePayload` objects

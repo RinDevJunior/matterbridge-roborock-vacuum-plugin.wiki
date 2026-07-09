@@ -1,8 +1,8 @@
 # Matterbridge Roborock Vacuum Plugin - Code Structure
 
-**Version:** 1.1.7-rc05
-**Last Updated:** June 29, 2026
-**Test Coverage:** 176 test files (Vitest)
+**Version:** 1.1.7-rc07
+**Last Updated:** July 9, 2026
+**Test Coverage:** 188 test files (Vitest)
 
 ---
 
@@ -34,7 +34,7 @@ This plugin integrates Roborock vacuum cleaners into the Matter ecosystem via Ma
 **Key Technologies:**
 
 - TypeScript 5.x targeting ESNext
-- Matterbridge 3.7.3
+- Matterbridge 3.9.0
 - Vitest for unit testing
 - MQTT for real-time device communication
 - REST API for Roborock cloud services
@@ -108,7 +108,8 @@ src/module.ts (RoborockMatterbridgePlatform)
 │       └── handlers/              # Pure exported handler functions (extracted from PlatformRunner)
 │           ├── serviceAreaHandler.ts   # handleServiceAreaUpdate + area resolution helpers
 │           ├── errorStateHandler.ts    # handleErrorOccurred
-│           ├── deviceStateHandler.ts   # handleDeviceStatusUpdate (returns bool), handleDeviceStatusSimpleUpdate
+│           ├── deviceStateHandler.ts   # handleDeviceStatusUpdate (returns bool), operationCompletion integration
+│           ├── operationCompletionTracker.ts # session timing + operationCompletion event emission
 │           ├── batteryStateHandler.ts  # handleBatteryUpdate
 │           └── cleanModeHandler.ts     # handleCleanModeUpdate
 │
@@ -598,7 +599,8 @@ src/
 ├── initialData/                 # Initial data fetchers
 │   ├── getBatteryStatus.ts      # getBatteryStatus, getBatteryState
 │   ├── getOperationalStates.ts  # getOperationalStates, getOperationalErrorState, getErrorFromDSS
-│   ├── getSupportedAreas.ts     # getSupportedAreas (rooms → ServiceArea.Area + RoomIndexMap)
+│   ├── getSupportedAreas.ts     # getSupportedAreas, toSupportedMaps (rooms → ServiceArea.Area + RoomIndexMap)
+│   ├── mergeSupportedAreasByMap.ts # incremental multi-map area merge/reindex
 │   ├── getSupportedCleanModes.ts
 │   ├── getSupportedRoutines.ts  # Roborock scenes → ServiceArea.Area (routines as rooms)
 │   ├── getSupportedRunModes.ts  # getRunningMode
@@ -793,9 +795,9 @@ Located in: [src/platform/](../src/platform/)
 
 - `username`, `password`, `verificationCode`
 - `authenticationMethod`
-- `refreshInterval`, `whiteList`, `blackList`
+- `refreshInterval`, `whiteList`
 - `experimentalSettings`, `cleanModeSettings`
-- `isServerModeEnabled`, `isMultipleMapEnabled`
+- `isServerModeEnabled`, `isMultipleMapEnabled`, `isEstimatedEndTimeEnabled`
 
 ### **DeviceRegistry** ([deviceRegistry.ts](../src/platform/deviceRegistry.ts))
 
@@ -841,11 +843,14 @@ Application-layer models for room and map management:
 
 ```typescript
 class MapInfo {
-  readonly maps: Map<number, string>; // Map ID → Map name
-  readonly allRooms: RoomMapping[]; // All rooms across all maps
+  readonly maps: MapEntry[]; // { id, name, rooms }[]
+  readonly allRooms: MapRoomDto[];
 
+  get hasRooms: boolean;
   getById(mapId: number): string | undefined;
   getByName(name: string): number | undefined;
+  getActiveMapId(roomData: RawRoomMappingData): number;
+  resolveMapIdForRoomData(roomData, expectedMapId?): number;
   static fromDto(dto: MultipleMapDto): MapInfo;
 }
 ```
@@ -853,13 +858,13 @@ class MapInfo {
 **RoomMapping.ts:**
 
 ```typescript
-class RoomMapping {
-  readonly id: number; // Local room ID
-  readonly globalId: number; // Global room ID
-  readonly iot_name_id: number; // IoT name identifier
-  readonly tag: number; // Room tag
-  readonly mapId: number; // Associated map ID
-  readonly displayName: string; // Decoded room name
+interface RoomMapping {
+  readonly id: number;
+  readonly iot_name_id: string;
+  readonly tag: number;
+  readonly iot_map_id: number;
+  readonly iot_name?: string;
+  readonly areaType?: number | null; // Matter AreaNamespaceTag (B01)
 }
 ```
 
@@ -1381,7 +1386,9 @@ initializeMessageClient() → ConnectionService
     ↓
 configureDevice() for each device
     ↓
-Create RoborockVacuumCleaner
+resolveInitialAreas() → pre-resolve supportedAreas / supportedMaps
+    ↓
+Create RoborockVacuumCleaner (with pre-resolved areas/maps)
     ↓
 Register with Matterbridge
 ```
@@ -1449,17 +1456,20 @@ Roborock Device
 ### 5. **Room/Map Data Flow (DTO → Mapper → Application Model)**
 
 ```
-API Response (number[][])
+API Response (number[][] or binary)
     ↓
-V10MessageDispatcher.getRoomMappings()
+HomeModelMapper.rawRoomDataToRoomMappings()
+    ├ rawArrayToMapRoomDto() → MapRoomDto
+    ├ enrichMapRoomDtoFromMapInfo() → fills iot_name from cached MapInfo
+    └ toRoomMapping() → RoomMapping[]
     ↓
-HomeModelMapper.rawArrayToMapRoomDto() → MapRoomDto[]
+getSupportedAreas(homeEntity, logger, enableMultipleMap)
+    ├ toSupportedMaps() → ServiceArea.Map[]
+    └ { supportedAreas, roomIndexMap }
     ↓
-HomeModelMapper.toRoomMapping() → RoomMapping[]
+AreaManagementService.applySupportedAreasResult() or setSupportedAreas()
     ↓
-new RoomMap(roomMappings)
-    ↓
-Application uses RoomMap
+areasListener → Matter ServiceArea cluster
 ```
 
 **Key Transformation Steps:**
@@ -1580,5 +1590,5 @@ npm run test:verbose       # Verbose output
 
 ---
 
-**Document Version:** 4.1
-**Last Updated:** June 29, 2026
+**Document Version:** 4.2
+**Last Updated:** July 9, 2026

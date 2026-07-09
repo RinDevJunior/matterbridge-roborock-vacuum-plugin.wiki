@@ -1,0 +1,195 @@
+# Troubleshooting
+
+Common issues when running the Matterbridge Roborock plugin, how to diagnose them, and where to look in code or logs.
+
+For issue reports, follow [`docs/README_REPORT_ISSUE.md`](../docs/README_REPORT_ISSUE.md) — include Matterbridge logs and reproduction steps.
+
+---
+
+## Prerequisites Checklist
+
+| Requirement                            | Symptom if wrong                              |
+| -------------------------------------- | --------------------------------------------- |
+| Matterbridge **childbridge** mode      | Plugin does not load or devices do not appear |
+| Node **24.x** (`engines.node`)         | Install or runtime errors                     |
+| Matterbridge **≥ 3.9.0**               | API mismatch with `matterbridge` package      |
+| Valid Roborock account + home selected | No devices discovered                         |
+| Plugin built (`npm run build`)         | Stale or missing `dist/` behavior             |
+
+After `npm install`, run `npm run build:local` if the plugin fails to register.
+
+---
+
+## Device Stuck on "Updating" (state 14)
+
+Roborock firmware state `14` = **Updating**. Apple Home may show "Updating" indefinitely if:
+
+1. The robot is actually installing firmware — wait for the Roborock app to finish.
+2. Cloud polling returns stale state — check whether `hasRealTimeConnection` is true; live MQTT should override within seconds.
+3. Watchdog fires — log line: `No status update received in the last 5 minutes` (`WATCHDOG_THRESHOLD_MS`).
+
+**Actions:**
+
+- Confirm robot is online in the official Roborock app.
+- Restart Matterbridge after firmware update completes.
+- Enable burst polling path by sending any command (triggers faster status refresh).
+
+Status code reference: [`docs/status.md`](../docs/status.md) and [Status Update Flow](Status-Update-Flow).
+
+---
+
+## No Devices Appear in Apple Home
+
+| Cause                     | Log hint                    | Fix                                          |
+| ------------------------- | --------------------------- | -------------------------------------------- |
+| Whitelist excludes device | `not in whiteList`          | Add DUID to `whiteList` or clear it          |
+| Unsupported model prefix  | `not a supported model`     | Model must be `roborock.vacuum.*`            |
+| Server mode off           | Only first vacuum used      | Set `enableServerMode: true` for multi-robot |
+| Auth failure              | `AUTH_ERROR` / token errors | Re-login via Matterbridge config             |
+| Wrong home ID             | Empty device list           | Select correct home in plugin config         |
+
+See [Device Discovery & Filtering](Device-Discovery-Filtering) and [Authentication Flow](Authentication-Flow).
+
+---
+
+## Connection / MQTT Issues
+
+| Symptom                       | Likely cause                     | Investigation                                  |
+| ----------------------------- | -------------------------------- | ---------------------------------------------- |
+| Repeated reconnect logs       | Network / firewall blocking MQTT | Check LAN; email notification may fire         |
+| `Failed to connect to device` | `DeviceConnectionError`          | DUID in metadata; verify local key from cloud  |
+| `no local key for device`     | Missing key in home data         | Re-fetch home; check shared device permissions |
+| Hello timeout                 | Robot asleep or wrong IP         | `HELLO_RESPONSE_TIMEOUT_MS` (10 s); wake robot |
+
+Connection constants: [Constants Reference](Constants-Reference). Transport detail: [MQTT & Local Communication](MQTT-Local-Communication).
+
+---
+
+## Rooms Show as "Room 1" / Generic Names at Startup
+
+| Cause                           | Mitigation                                                    |
+| ------------------------------- | ------------------------------------------------------------- |
+| Map info arrived after room map | `resolveInitialAreas` sync-bootstrap before endpoint creation |
+| Missing `iot_name` in raw tuple | `enrichMapRoomDtoFromMapInfo` uses cached `MapInfo` names     |
+| Live map updates race           | Initial bootstrap bypasses V2-only path                       |
+
+If names appear then revert, check for a later `ServiceAreaUpdate` that merges without names — see [Room / Map Sync Flow](Room-Map-Sync-Flow).
+
+---
+
+## Secondary Map Visible Without Rooms
+
+| Config                     | Expected behavior                                             |
+| -------------------------- | ------------------------------------------------------------- |
+| `enableMultipleMap: false` | Only primary map + Routine pseudo-map (`ROUTINE_MAP_ID` 999)  |
+| `enableMultipleMap: true`  | All physical maps with rooms after bootstrap `switchMap` loop |
+
+Extra map with zero rooms usually means multi-map bootstrap did not run or live push merged map list before room fetch completed.
+
+---
+
+## ValidationError: AreaID 0 Not in Supported Areas
+
+Matter rejects `selectedAreas` containing IDs not in `supportedAreas`.
+
+Common triggers:
+
+- Active map changed while cleaning (handler skips switch during clean).
+- Live map update published map list before room data loaded.
+- Routine area selected on wrong map context.
+
+Fix path: `handleActiveMapChanged` intersects selection with current `supportedAreas` before write. See [Service Area Update](Service-Area-Update).
+
+---
+
+## Live Map Updates vs Polling
+
+| `liveMapUpdates` | Room/map source                                                                |
+| ---------------- | ------------------------------------------------------------------------------ |
+| OFF              | Periodic / on-demand `getMapInfo` + `getRoomMap` (V1-style)                    |
+| ON               | `MapInfoListener` push path for updates; **initial** load still sync-bootstrap |
+
+If rooms never appear with live updates ON, verify `resolveInitialAreas` completed in logs before handler activation.
+
+---
+
+## Q10 / B01 Devices
+
+| Issue                            | Notes                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| Device in list but commands fail | Q10 dispatcher partially implemented — check logs for `Q10MessageDispatcher` |
+| Map rooms empty                  | B01 binary parse may fail — see [B01 Map Parsing](B01-Map-Parsing)           |
+| Requires API v3                  | Home fetch must merge v3 device list                                         |
+
+Q10 (`ss07`) is explicitly **not** fully supported — see [Supported Devices](Supported-Devices).
+
+---
+
+## Clean Modes Missing or Wrong
+
+1. Feature flags not yet decoded — need `featureSet` / `newFeatureSet` from device status.
+2. Smart Plan requires `is_smart_clean_mode_set_supported`.
+3. Mode label mismatch — check [Clean Mode Domain](Clean-Mode-Domain).
+
+---
+
+## Estimated End Time Not Showing
+
+Gated by `enableEstimatedEndTime` in advanced settings. Only active when:
+
+- Config flag is ON.
+- V1 status path provides `clean_time` / `clean_percent`.
+- `clean_percent` ≥ `MIN_CLEAN_PERCENT` (5).
+
+See [Service Area Update](Service-Area-Update).
+
+---
+
+## Build / Test Failures After Pull
+
+```sh
+npm run deepClean
+npm install
+npm run build:local
+npm run test:ci
+```
+
+Common test failure: `resolveInitialAreas is not a function` — update mocks in `src/tests/helpers/testUtils.ts`.
+
+---
+
+## Log Collection
+
+1. Reproduce with Matterbridge logging enabled.
+2. Download **MATTERBRIDGE LOG** from the Matterbridge UI.
+3. Sensitive fields are redacted via `sensitiveDataRegexReplacements` before filter logger output — tokens/passwords should not appear verbatim.
+
+Open issue: [GitHub Issues](https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/issues)
+
+---
+
+## Diagnostic Flow (overview)
+
+```
+Accessory wrong in Home?
+        │
+        ├─ No accessory at all → discovery / auth / whitelist / server mode
+        │
+        ├─ Status frozen → connection / watchdog / cloud poll skip
+        │
+        ├─ Wrong rooms/maps → area bootstrap / enableMultipleMap / liveMapUpdates
+        │
+        ├─ Command fails → dispatcher logs (V10 vs Q7 vs Q10)
+        │
+        └─ Error banner → ErrorOccurred path → Error-Handling-Reporting
+```
+
+---
+
+## Cross-Links
+
+- [Error Handling & Reporting](Error-Handling-Reporting) — vacuum/dock error codes in Home
+- [Error Class Hierarchy](Error-Class-Hierarchy) — plugin thrown errors in logs
+- [Polling & Real-Time Connection](Polling-Real-Time-Connection) — burst polling and backoff
+- [Configuration Domain](Configuration-Domain) — all tunable settings
+- [CLI Tool](CLI-Tool-Domain) — probe device protocol without Matterbridge

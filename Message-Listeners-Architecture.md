@@ -134,7 +134,7 @@ DPS key `Q7RequestCode.query_response` (10001), JSON envelope `{ "method": "prop
 
 Source: `src/roborockCommunication/routing/listeners/implementation/mapInfoListener.ts`
 
-Constructor receives: `duid`, `rooms: RoomDto[]`, `areaService: AreaManagementService`, `deviceModel`, `deviceSerial` (for B01 binary decryption), `onActiveMapChanged` callback, `deviceProtocol`, `allowV1AreaUpdate`.
+Constructor receives: `duid`, `rooms: RoomDto[]`, `areaService: AreaManagementService`, `deviceModel`, `deviceSerial` (for B01 binary decryption), `onActiveMapChanged` callback, `deviceProtocol`, `allowV1AreaUpdate`, `logger`, `enableMultipleMap`.
 
 On each `onMessage()` call, five `tryParse*` methods run in sequence:
 

@@ -112,3 +112,13 @@ When the device reports its current status, the plugin must map the raw device s
 2. Calls `getCleanModeResolver(deviceData.model, forceRunAtDefault)` — returns a resolver function that matches the incoming `CleanModeSetting` fields against all known `CleanModeConfig` entries.
 3. The resolver walks the mode list and returns the `mode` number of the first config whose `setting` matches all provided fields.
 4. Writes `RvcCleanMode.currentMode = resolvedModeNumber` on the Matter endpoint, keeping the controller UI in sync with the device's actual state.
+
+---
+
+## RvcCleanMode DirectModeChange Feature
+
+Source: `src/types/roborockVacuumCleaner.ts` — `createDefaultRvcCleanModeClusterServer()`
+
+The `RvcCleanMode.Feature.DirectModeChange` capability is declared on all devices. This signals to Matter controllers (e.g., Apple Home) that the device supports mid-clean mode changes — suction power and water flow can be adjusted without requiring the vacuum to stop or return to idle.
+
+**Declaration only** — handler logic for actual mode changes was already supported; this feature flag is a pure capability advertisement. The device advertises this capability unconditionally at cluster initialization.

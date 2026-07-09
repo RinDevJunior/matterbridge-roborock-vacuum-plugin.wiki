@@ -7,8 +7,14 @@ Describes how map and room data is fetched, parsed, and pushed to the Matter `Se
 ## Overview
 
 ```
-DeviceConfigurator
-  └─ onConfigure → getMapInfo / getRoomMap (per device)
+DeviceConfigurator.configureDevice
+  └─ resolveInitialAreas (sync bootstrap, before robot construction)
+        │
+        ├─ fetchAndApplyMapInfo → fetchAndApplyRoomMap (active map)
+        ├─ [enableMultipleMap] prefetch each map via ensureAreasForMap + switchMap
+        └─ sortSupportedAreasByMap
+        │
+  └─ onConfigure (post-config) → startPeriodicAreaRefresh only
         │
         ├─ V10 (FF off) ──────► client.query (waits for response)
         │                              │
@@ -19,7 +25,7 @@ DeviceConfigurator
                                         MapInfoListener (B01 / V1 push path)
                                               │
                                     AreaManagementService
-                                    setSupportedAreas / setSupportedMaps
+                                    applySupportedAreasResult / setSupportedAreas
                                               │
                                     areasListener callback
                                               │
@@ -28,13 +34,25 @@ DeviceConfigurator
 
 ---
 
-## 1. Initialization (`DeviceConfigurator.onConfigureDevice`)
+## 1. Initialization (`DeviceConfigurator.configureDevice`)
 
-After all devices are configured:
+During per-device configuration (before `RoborockVacuumCleaner` is constructed):
 
-1. Registers an `areasListener` on `AreaManagementService` per device — this callback fires whenever areas/maps change and immediately pushes `supportedMaps`, `supportedAreas` to the Matter `ServiceArea` cluster.
-2. Calls `roborockService.getMapInfo(duid)` and `roborockService.getRoomMap(duid, -1)` to trigger the initial fetch.
-3. Starts a periodic refresh timer (`startPeriodicAreaRefresh`) — defaults to every 5 minutes, re-triggers `getMapInfo`.
+1. `roborockService.setDeviceRooms(duid, homeData.rooms)` — caches cloud room names for `HomeModelMapper` name resolution.
+2. `roborockService.resolveInitialAreas(duid)` — synchronous bootstrap:
+   - `fetchAndApplyMapInfo(duid)` — query-response `getMapInfo`; caches `MapInfo`, applies map list and any rooms embedded in map info.
+   - `fetchAndApplyRoomMap(duid, -1)` — query-response `get_room_mapping` for the currently active map.
+   - If `enableMultipleMap` is enabled: for each physical map missing rooms, calls `ensureAreasForMap(duid, mapId, { switchFirst: true })` (switches to that map, fetches its room data, merges incrementally).
+   - Restores the original active map via `switchMap`.
+   - `sortSupportedAreasByMap(duid)` — re-indexes `areaId`s in ascending `mapId` order.
+3. Returns `{ supportedAreas, supportedMaps }` to `configureDevice`, which passes them into the `RoborockVacuumCleaner` constructor.
+
+**Important:** `resolveInitialAreas` always uses the sync query-response path (`fetchAndApplyMapInfo` / `fetchAndApplyRoomMap`), even when `enableLiveMapUpdates` is on. The public `getMapInfo` / `getRoomMap` methods use V2 fire-and-forget only for ongoing refreshes.
+
+After all devices are configured (`onConfigureDevice` post-config loop):
+
+1. Registers an `areasListener` on `AreaManagementService` per device — fires whenever areas/maps change and pushes `supportedMaps`, `supportedAreas` to the Matter `ServiceArea` cluster.
+2. Starts a periodic refresh timer (`startPeriodicAreaRefresh`) — defaults to every 5 minutes, re-triggers `getMapInfo`.
 
 ---
 
@@ -105,11 +123,15 @@ Registered per-device in `ConnectionService` when the device connects. Handles a
 
 ```
 RoomMap + MapInfo
-  └─ getSupportedAreas(homeEntity)
-        ├─ areaService.setSupportedAreaIndexMap  ← used for cleaning state → currentArea resolution
-        ├─ areaService.setSupportedMaps
-        └─ areaService.setSupportedAreas  ← fires areasListener callback
+  └─ getSupportedAreas(homeEntity, logger, enableMultipleMap)
+        └─ areaService.applySupportedAreasResult(duid, result, mergeMapId?)
+              ├─ setSupportedMaps
+              ├─ mergeSupportedAreasByMap (when enableMultipleMap + mergeMapId)
+              │     or setSupportedAreaIndexMap + setSupportedAreas (full replace)
+              └─ areasListener callback
 ```
+
+`applySupportedAreasResult` is the unified publish path for live push updates. When `enableMultipleMap` is on and a `mergeMapId` is provided, `mergeSupportedAreasByMap` keeps areas from other maps and re-indexes `areaId`s after appending the incoming map's rooms.
 
 `setSupportedAreas` triggers the `areasListener` registered in step 1, which pushes:
 
@@ -123,9 +145,11 @@ RoomMap + MapInfo
 
 Triggered when `onActiveMapChanged` fires (from `MapInfoListener`):
 
-- Filters `supportedAreas` for areas belonging to the new `mapId`.
-- Sets `selectedAreas` to all area IDs on that map.
-- Sets `currentArea` to `null`.
+1. **Skip if actively cleaning** — ignores map changes while `operationalState` is not Docked/Stopped/Error.
+2. **Lazy-load rooms** — if no areas exist for the new `mapId`, calls `ensureAreasForMap(duid, mapId)` to fetch and merge them.
+3. **Validate against Matter** — intersects area IDs with the Matter `supportedAreas` attribute currently on the endpoint (guards against stale/partial data).
+4. Sets `selectedAreas` to valid area IDs on that map.
+5. Clears `currentArea`, `estimatedEndTime`, and `progress`.
 
 ---
 
