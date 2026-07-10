@@ -446,6 +446,7 @@ src/
 │           ├── customCleanModeHandler.ts
 │           ├── defaultCleanModeHandler.ts
 │           ├── goVacationHandler.ts
+│           ├── idleModeHandler.ts
 │           ├── presetCleanModeHandler.ts
 │           └── smartPlanHandler.ts
 │
@@ -1241,6 +1242,7 @@ BehaviorDeviceGeneric (base class)
 - `customCleanModeHandler.ts` - Custom cleaning mode
 - `defaultCleanModeHandler.ts` - Default cleaning mode
 - `goVacationHandler.ts` - Vacation mode
+- `idleModeHandler.ts` - Idle mode (pause cleaning)
 - `presetCleanModeHandler.ts` - Preset cleaning modes
 - `smartPlanHandler.ts` - Smart cleaning plan
 

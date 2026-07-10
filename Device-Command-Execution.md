@@ -71,6 +71,7 @@ Handlers are registered in priority order:
 | Handler                   | Condition                              |
 | ------------------------- | -------------------------------------- |
 | `CleaningModeHandler`     | activity = "Cleaning"                  |
+| `IdleModeHandler`         | activity = "Idle"                      |
 | `GoVacationHandler`       | mode = 99                              |
 | `SmartPlanHandler`        | device supports SmartPlan and mode = 4 |
 | `DefaultCleanModeHandler` | clean mode change (default)            |
@@ -86,6 +87,7 @@ Each handler translates the abstract command into a concrete `RoborockService` c
 | Handler                   | Service Call                                          | Wire Command                        |
 | ------------------------- | ----------------------------------------------------- | ----------------------------------- |
 | `CleaningModeHandler`     | `roborockService.startClean(duid)`                    | `{ type: 'global' }` → `app_start`  |
+| `IdleModeHandler`         | `roborockService.pauseClean(duid)`                    | `app_pause`                         |
 | `DefaultCleanModeHandler` | `roborockService.changeCleanMode(duid, setting)`      | `set_custom_mode` or DPS equivalent |
 | `GoVacationHandler`       | `roborockService.stopAndGoHome(duid)`                 | `app_charge`                        |
 | Room cleaning             | `roborockService.startRoomCleaning(duid, roomIds, 1)` | `app_segment_clean`                 |
