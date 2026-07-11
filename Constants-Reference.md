@@ -137,7 +137,7 @@ Documented in [Roborock Protocol & Wire Format](Roborock-Protocol-Wire-Format) a
 | Field                  | Current value | Notes                                        |
 | ---------------------- | ------------- | -------------------------------------------- |
 | `version`              | `1.1.7-rc07`  | Release candidate; bumped by release-manager |
-| `engines.matterbridge` | `^3.9.0`      | Required Matterbridge version                |
+| `engines.matterbridge` | `^3.9.4`      | Required Matterbridge version                |
 | `engines.node`         | `>=24 <25`    | Node 24.x only                               |
 
 ---

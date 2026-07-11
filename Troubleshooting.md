@@ -12,7 +12,7 @@ For issue reports, follow [`docs/README_REPORT_ISSUE.md`](../docs/README_REPORT_
 | -------------------------------------- | --------------------------------------------- |
 | Matterbridge **childbridge** mode      | Plugin does not load or devices do not appear |
 | Node **24.x** (`engines.node`)         | Install or runtime errors                     |
-| Matterbridge **≥ 3.9.0**               | API mismatch with `matterbridge` package      |
+| Matterbridge **≥ 3.9.4**               | API mismatch with `matterbridge` package      |
 | Valid Roborock account + home selected | No devices discovered                         |
 | Plugin built (`npm run build`)         | Stale or missing `dist/` behavior             |
 
