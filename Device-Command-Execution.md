@@ -158,3 +158,85 @@ The routing decision for each outbound message:
    - **MQTT**: publish to topic `rr/m/i/{rriotU}/{mqttUsername}/{duid}`.
 
 See [Roborock Protocol & Wire Format](Roborock-Protocol-Wire-Format) for full encryption details per protocol version.
+
+---
+
+## Verified Device Responses (Raw Command Reference)
+
+Exploratory captures of raw/custom RPC methods sent via the CLI's `custom` command, verified against a real device. These commands are **not currently wired into any dispatcher, service, or handler in this codebase** — they are reference data only, kept for potential future use.
+
+### `app_get_clean_estimate_info`
+
+- **Status**: not used anywhere in the plugin's dispatcher/service layer. Exploratory only.
+- **Verified**: 2026-07-11, real S8-family device, `V10MessageDispatcher`, MQTT transport.
+- **CLI invocation**:
+
+```
+npm run cli -- --command custom --duid <duid> --method app_get_clean_estimate_info --params '[]'
+```
+
+- **Real device response — idle sample** (vacuum idle, not cleaning — hence all-zero values):
+
+```json
+{
+  "clean_estimate": {
+    "total_area": 0,
+    "remaining_area": 0,
+    "total_battery": 0,
+    "remaining_battery": 0,
+    "total_time": 0,
+    "remaining_time": 0,
+    "resume_wait_time": 0,
+    "count": 0,
+    "percent": 0,
+    "clean_time_rate": "0.00",
+    "battery_consumption_rate": "0.00"
+  }
+}
+```
+
+- **Real device response — cleaning-in-progress sample** (same device/dispatcher/transport, captured 2026-07-11 while the vacuum was actively cleaning, 9% into the run):
+
+```
+node dist/cli.js --command custom --duid <duid> --method app_get_clean_estimate_info --params []
+```
+
+```json
+{
+  "clean_estimate": {
+    "total_area": 37272500,
+    "remaining_area": 33875000,
+    "total_battery": 43,
+    "remaining_battery": 39,
+    "total_time": 3354,
+    "remaining_time": 3048,
+    "resume_wait_time": 0,
+    "count": 1,
+    "percent": 9,
+    "clean_time_rate": "90.00",
+    "battery_consumption_rate": "0.63"
+  }
+}
+```
+
+Comparing the two samples: `percent` (9) tracks progress through the run, `total_area`/`total_time`/`total_battery` populate with plan totals (area in mm², time in seconds, battery in percent), and `remaining_*` fields count down from those totals as cleaning progresses. `count` reflects the clean pass number. `clean_time_rate` and `battery_consumption_rate` appear to be derived percentage-style ratios (meaning unconfirmed; note as unverified interpretation, not fact).
+
+Potential future use: a richer `estimatedEndTime`/progress data source (see [Estimated End Time](Constants-Reference#estimated-end-time) constants and [Service Area Update](Service-Area-Update)). Both idle and in-progress shapes are now captured; further verification would be needed to confirm exact unit semantics for `total_area`/`remaining_area`.
+
+### `get_clean_sequence`
+
+- **Status**: raw/custom command — not wired into any dispatcher in this codebase. Unrelated to the plugin's own `CleanSequenceType` enum despite the similar name, which is a local Persist/OneTime concept, not this wire command.
+- **Verified**: 2026-07-11, real S8-family device, `V10MessageDispatcher`, MQTT transport.
+- **CLI invocation**:
+
+```
+node dist/cli.js --command custom --duid <duid> --method get_clean_sequence --params [] --debug
+```
+
+- **Real device response** (raw MQTT deserialized body, via `--debug` log):
+
+```
+{ data: { 102: { id: 17474, result: [ 4, 2, 3, 1 ] } } }
+```
+
+So the actual result payload is `result: [4, 2, 3, 1]` — likely a room/segment ID ordering sequence (meaning unconfirmed; note this as unverified interpretation, not fact).
