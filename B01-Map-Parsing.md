@@ -1,8 +1,8 @@
 # B01 Map Parsing
 
-Protobuf map decode for B01 protocol devices (Q7/Q10). Covers the shared `B01MapParser` pipeline and the Phase 1 CLI probe for live robot pose data on Q10.
+Binary map decode for B01 protocol devices (Q7/Q10). Covers the B01 multi-format decoder pipeline (Q7 legacy, Q10 map packets, Q10 trace packets), LZ4-block decompression, and associated CLI diagnostics.
 
-**Status:** Phase 1 complete (CLI decode + safe resolver stub). Phase 2 production wiring (live `currentArea` from pose) is **deferred** — not implemented.
+**Status:** Q7 legacy path + Q10 full-map and live-trace paths fully implemented and validated against real hardware. Phase 2 production wiring (live `currentArea` from trace pose) is **deferred** — not implemented.
 
 ---
 
@@ -10,15 +10,34 @@ Protobuf map decode for B01 protocol devices (Q7/Q10). Covers the shared `B01Map
 
 Source: `src/roborockCommunication/map/b01/`
 
-| File                    | Role                                                                                     |
-| ----------------------- | ---------------------------------------------------------------------------------------- |
-| `roborockProto.ts`      | Inline protobuf schema for `SCMap.RobotMap` and nested messages                          |
-| `types.ts`              | `B01RoomInfo`, `B01Pose`, `B01RoomMatrix`, `B01MapInfo`                                  |
-| `b01MapParser.ts`       | Decrypt → inflate → protobuf decode; extracts rooms, map ID, `currentPose`, `roomMatrix` |
-| `roomMatrixResolver.ts` | `resolveRoomFromPose()` — safe no-op (always returns `undefined`)                        |
-| `roomNameNormalizer.ts` | `normalizeB01RoomName()` — pure normalizer for B01/Q10 firmware room names               |
+| File                      | Role                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `roborockProto.ts`        | Inline protobuf schema for `SCMap.RobotMap` and nested messages                                              |
+| `types.ts`                | `B01RoomInfo`, `B01Pose`, `B01RoomMatrix`, `B01MapInfo`; `B01TracePoint` (trace packet x, y pairs)           |
+| `b01MapParser.ts`         | Router logic: classifies payload shape (Q7/Q10 map/trace) and dispatches to appropriate decoder              |
+| `b01Q10MapParser.ts`      | Parse Q10 full-map packets (marker 0x01 0x01): LZ4-decompressed grid + room section                          |
+| `b01Q10TraceParser.ts`    | Parse Q10 trace packets (marker 0x02 0x01): session counter + point pairs; filters stray outlier first point |
+| `lz4BlockDecompressor.ts` | Self-contained LZ4-block decompressor (no external dependency); used by Q10 map packet parsing               |
+| `roomMatrixResolver.ts`   | `resolveRoomFromPose()` — safe no-op (always returns `undefined`)                                            |
+| `roomNameNormalizer.ts`   | `normalizeB01RoomName()` — pure normalizer for B01/Q10 firmware room names                                   |
 
 V1 (legacy protocol) map parsing lives separately under `src/roborockCommunication/map/v1/` (renamed from `legacy/`).
+
+---
+
+## Payload Classification (Marker Bytes)
+
+Source: `src/roborockCommunication/map/b01/b01MapParser.ts` — `isQ10ShapedPayload()` / `isTracePacket()`
+
+The B01 protocol carries **three distinct binary payload shapes** on protocol 301. All three must be classified at entry:
+
+| Marker Bytes | Name      | Size     | Purpose                                                                               | Parser                 |
+| ------------ | --------- | -------- | ------------------------------------------------------------------------------------- | ---------------------- |
+| `0x01 0x01`  | Q10 map   | ~7000 B  | Full map: LZ4-compressed grid + room layout; sent when map updates or on `getMapInfo` | `b01Q10MapParser.ts`   |
+| `0x02 0x01`  | Q10 trace | ~600 B   | Live robot position during active cleaning; session counter + (x,y) point pairs       | `b01Q10TraceParser.ts` |
+| Other        | Q7 legacy | variable | AES+zlib SCMap protobuf; pre-Q10 B01 devices (e.g. Q7)                                | Q7 path (decrypt/zlib) |
+
+The classifier runs **first** on every incoming map_response payload — if marker bytes match 0x01 0x01 or 0x02 0x01, the payload is treated as Q10; otherwise it falls through to the Q7 AES-decrypt→zlib-decompress path.
 
 ---
 
@@ -26,30 +45,77 @@ V1 (legacy protocol) map parsing lives separately under `src/roborockCommunicati
 
 Source: `src/roborockCommunication/map/b01/roborockProto.ts`
 
-Relevant fields on `SCMap.RobotMap`:
+Relevant fields on `SCMap.RobotMap` (used by Q10 full-map path only):
 
-| Field          | #   | Type                                      | Phase 1 status                      |
+| Field          | #   | Type                                      | Status                              |
 | -------------- | --- | ----------------------------------------- | ----------------------------------- |
-| `mapHead`      | 3   | `MapHeadInfo`                             | Used — active map ID                |
-| `currentPose`  | 8   | `DeviceCurrentPoseInfo` (`x`, `y`, `phi`) | Decoded; CLI only                   |
-| `roomDataInfo` | 12  | repeated `RoomDataInfo`                   | Used — room list for Matter sync    |
-| `roomMatrix`   | 13  | `DeviceRoomMatrix` (`bytes matrix`)       | Raw bytes captured; **not decoded** |
+| `mapHead`      | 3   | `MapHeadInfo`                             | Decoded — active map ID             |
+| `currentPose`  | 8   | `DeviceCurrentPoseInfo` (`x`, `y`, `phi`) | Decoded; Phase 2 deferred           |
+| `roomDataInfo` | 12  | repeated `RoomDataInfo`                   | Decoded — room list for Matter sync |
+| `roomMatrix`   | 13  | `DeviceRoomMatrix` (`bytes matrix`)       | Raw bytes captured; not decoded     |
+
+The Q10 trace packet path does **not** use protobuf — it parses the raw point-pair body directly.
 
 ---
 
-## Parse Pipeline (`B01MapParser`)
+## Parse Pipeline (`B01MapParser.parseRoomsFromEncryptedBinary`)
 
 Source: `src/roborockCommunication/map/b01/b01MapParser.ts`
 
-1. Optional base64 decode of incoming buffer.
-2. AES-128-ECB decrypt when buffer length is a multiple of 16 (key derived from model short-code + serial).
-3. Optional ASCII-hex → binary conversion.
-4. `zlib.inflateSync` decompression.
-5. Protobuf decode via `SCMap.RobotMap`.
+### Dispatch logic:
 
-`parseRoomsFromEncryptedBinary()` is the public entry used by both `MapInfoListener` (production room sync) and the `b01-pose-info` CLI.
+1. **Q10 full-map check** (`isQ10ShapedPayload`): if marker is 0x01 0x01 → dispatch to `parseQ10Binary` → `parseQ10MapPacket`.
+2. **Q10 trace check** (`isTracePacket`): if marker is 0x02 0x01 → dispatch to `parseTraceBinary` → `parseQ10TracePacket`.
+3. **Q7 legacy path** (fallthrough): base64 decode → AES-decrypt (key derived from model short-code + serial, if length % 16 == 0) → ASCII-hex→binary → `zlib.inflateSync` → protobuf decode.
 
-`currentPose` and `roomMatrix` are extracted defensively — invalid or missing fields yield `undefined` without throwing. Production `MapInfoListener` continues to consume only `rooms` and `mapId`; pose/matrix fields are ignored there until Phase 2.
+All paths return `B01MapInfo` (rooms, mapId, currentPose, roomMatrix), though trace packets always return empty rooms/mapId and only currentPose is populated.
+
+`parseRoomsFromEncryptedBinary()` is the single public entry used by both `MapInfoListener` (production room sync) and the CLI diagnostics.
+
+---
+
+## Q10 Full-Map Parser (`b01Q10MapParser.parseQ10MapPacket`)
+
+Source: `src/roborockCommunication/map/b01/b01Q10MapParser.ts`
+
+Parses the LZ4-block-compressed Q10 map payload:
+
+1. **Validate header** — marker 0x01 0x01 present; extract `mapId` (BE u32 @ offset 2), `width`/`height` (BE u16 @ offset 7/9), compressed length (BE u16 @ offset 27).
+2. **Decompress** — LZ4-block decompress the compressed section via `decompressLz4Block()`.
+3. **Split** — decompressed data is `[grid (width × height bytes)] + [room section]`.
+4. **Parse room section** — scan 47-byte room records, extract room ID (u16 BE) and name (UTF-8 string, variable length capped at 20 chars).
+5. **Return** — `B01MapInfo` with rooms list and mapId; currentPose and roomMatrix always `undefined`.
+
+---
+
+## LZ4 Block Decompressor (`lz4BlockDecompressor.decompressLz4Block`)
+
+Source: `src/roborockCommunication/map/b01/lz4BlockDecompressor.ts`
+
+Self-contained LZ4-block format decoder (no npm dependency). Implements the LZ4 block frame structure:
+
+- **Token byte** (nibbles: high = literal length, low = match length)
+- **Literal section** — copied verbatim to output
+- **Match offset** (LE u16) — back-reference offset in output buffer
+- **Match copy** — repeat bytes from output at offset (minimum match = 4 bytes)
+
+Validates bounds on every read; throws `Error` if input is truncated or malformed. No header/footer parsing — consumes the raw block payload, matching both python-roborock and ioBroker.roborock implementations.
+
+---
+
+## Q10 Trace Packet Parser (`b01Q10TraceParser.parseQ10TracePacket`)
+
+Source: `src/roborockCommunication/map/b01/b01Q10TraceParser.ts`
+
+Parses the live position trace packet (marker 0x02 0x01, ~600 bytes):
+
+1. **Validate header** — marker 0x02 0x01 present; extract session counter (u8 @ offset 3).
+2. **Parse body** — remaining bytes are point pairs; each pair is (x, y) as (BE i16, BE i16) = 4 bytes.
+3. **Filter stray outlier** — if first point's step distance to second point exceeds 20× the median step distance of the rest of the path, drop it (firmware timing artifact; only when ≥3 points total and non-zero median).
+4. **Extract current pose** — take the last point as the robot's current (x, y); no heading (phi).
+5. **Return** — `B01MapInfo` with currentPose set; rooms, mapId, roomMatrix always empty/undefined.
+
+See `dropStrayLeadingPoint()` for the exact outlier detection logic (computes median step distance of points 1 to N-1, drops point[0] only if its step is > 20× that median).
 
 ---
 
@@ -66,20 +132,42 @@ This preserves today's fallback behavior ("Preparing" for multi-room cleans) rat
 
 ---
 
-## CLI: `b01-pose-info` (Phase 1)
+## CLI Diagnostics: `b01-map-info` and `b01-pose-info`
 
-Source: `src/cli/commands/b01PoseInfo.ts`
+### `b01-map-info` (current production diagnostic)
 
-Q10-only debugging command. Fetches the B01 map binary push (`Protocol.map_response`), runs `B01MapParser`, and prints:
+Source: `src/cli/commands/b01MapInfo.ts`
 
-- Robot pose (`currentPose` or `not found`)
-- Resolved room (`could not determine …` until `resolveRoomFromPose` is implemented)
-- Raw room list from `roomDataInfo`
-- Raw `roomMatrix` byte length (diagnostic only)
+Multi-device B01 map parser tester. Connects to a device, waits for a live `map_response` push (90 s timeout), classifies the payload shape (Q10 map / trace / Q7 legacy), and reports success or parse error with the exact failure message for bug reports.
 
-Does **not** change live Matterbridge behavior. Use on a real Q10 to confirm firmware sends pose/matrix data before Phase 2.
+On success, prints:
 
-See [CLI Tool](CLI-Tool-Domain) for invocation alongside other CLI commands.
+- Inferred payload shape (Q10-shaped, Trace-shaped, Q7-shaped)
+- MapId (for map payloads)
+- Room count and normalized room names
+- Diagnostic raw buffer length and hex prefix
+
+Intended use: validate that B01 map/trace parsing works against real hardware after a firmware update or on a new device model.
+
+### `b01-pose-info` (legacy; deprecated)
+
+Source: `src/cli/commands/b01PoseInfo.ts` (deprecated — superseded by `b01-map-info`)
+
+Q10-only debugging stub that was used during Phase 1 development to probe pose data. Now a simple wrapper around the protobuf path (no longer actively maintained). Use `b01-map-info` instead.
+
+---
+
+### Running the CLI commands
+
+See [CLI Tool](CLI-Tool-Domain) for full invocation syntax. Both commands connect via MQTT (or optional `--local` for TCP) and wait for a device push before parsing.
+
+Example:
+
+```
+npm run cli -- --command b01-map-info --duid <device-duid>
+```
+
+See `src/cli/help.ts` for complete help output.
 
 ---
 

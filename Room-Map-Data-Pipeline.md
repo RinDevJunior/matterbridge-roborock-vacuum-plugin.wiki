@@ -12,7 +12,9 @@ API Response (raw JSON or binary)
 DTO Layer: MapRoomDto[], MultipleMapDto, RawRoomMappingData
   ↓ HomeModelMapper (transformation methods)
 Application Models: RoomMapping[], MapInfo, RoomMap
-  ↓ getSupportedAreas() / toSupportedMaps() → { supportedAreas, supportedMaps, roomIndexMap }
+  ↓ getSupportedAreas() → { supportedAreas, supportedMaps, roomIndexMap }
+    ↓ toSupportedMaps(mapInfo) → real map list, OR
+    ↓ buildPlaceholderSupportedMaps(areas) → synthetic maps from area mapIds if real list empty
   ↓ AreaManagementService.applySupportedAreasResult() / setSupportedAreas()
 Matter ServiceArea cluster attributes
 ```
@@ -66,6 +68,10 @@ Wraps `new MapInfo(dto)` — convenience factory used when a `MultipleMapDto` ne
 **6. `toSupportedMaps(mapInfo, enableMultipleMap?): ServiceArea.Map[]`**
 
 Builds the Matter map list. When `enableMultipleMap` is `false`, returns only the primary map (`maps[0]`).
+
+**7. `buildPlaceholderSupportedMaps(areas): ServiceArea.Map[]`**
+
+Backfill helper: when the real map list is empty but areas carry non-null `mapId` values (e.g., on first push from the device before `query_response` populates the map list), extracts the distinct mapIds from areas and creates synthetic map entries. Ensures `supportedMaps` is never empty when areas are present — guards against Matter ServiceArea cluster assertion errors.
 
 **7. `roomTypeIdToAreaTag(roomTypeId): number | null`**
 
