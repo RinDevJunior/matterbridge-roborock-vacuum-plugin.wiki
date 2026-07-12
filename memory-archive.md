@@ -14,6 +14,7 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 
 ## Decisions Made (archived)
 
+- `commonCommands.ts` `SELECT_AREAS` handler only calls `setSelectedAreas` (queued, no live redirect); `trySwitchMap` fires an unguarded map-switch — do not enable `ServiceArea.Feature.SelectWhileRunning` until an idle/running guard exists.
 - Group C masks `2147483648` (2^31) and `1073741824` (2^30) use `!== 0` comparison (JS signed-32-bit bitwise behavior).
 - Legacy V1 map room names: not in `"rr"` binary — from `get_multi_maps_list` (`rooms[].iot_name`) filtered by active `mapFlag` (`map_status >> 2`); helpers in `src/cli/mapListHelpers.ts`. Active map unknown (sentinel 63) → `(unnamed)`, never flatten all maps (room ID collision).
 - B01 `currentPose`/`roomMatrix` (Q10): Protocol 301 carries the whole payload as one opaque buffer (`messageDeserializer.ts:120-128`) — no new Protocol enum/listener; fields are siblings of `roomDataInfo` in `SCMap.RobotMap` already reaching `tryParseB01MapBinary()`. Extend `roborockProto.ts`/`b01MapParser.ts`/`types.ts` only.
