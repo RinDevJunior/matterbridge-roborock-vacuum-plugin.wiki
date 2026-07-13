@@ -6,26 +6,31 @@ This page documents how hardware errors from the vacuum and dock station are tra
 
 ## VacuumErrorCode → ErrorState Mapping
 
-Source: `src/model/VacuumStatus.ts`
+Source: `src/model/VacuumStatus.ts` (`VACUUM_ERROR_TO_MATTER`)
 
-When the vacuum reports a non-zero error code, the plugin maps it to a standardized Matter `RvcOperationalState.ErrorState`. This allows Matter controllers (e.g. Apple Home) to display actionable error messages.
+When the vacuum reports a non-zero error code, the plugin maps it to a standardized Matter `RvcOperationalState.ErrorState`. This allows Matter controllers (e.g. Apple Home) to display actionable error messages. Unmapped non-zero codes fall back to `UnableToCompleteOperation` (never `NoError`).
 
-| VacuumErrorCode(s)                                                                                                                                                                                        | Matter ErrorState           |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `LidarBlocked`, `CompassError`, `CliffSensorError`, `OpticalFlowSensorDirt`, `WallSensorDirty`, `CameraError`, `WallSensorError`                                                                          | `NavigationSensorObscured`  |
-| `BumperStuck`, `RobotTrapped`, `RobotTilted`, `VerticalBumperPressed`, `VibrariseJammed`, `RobotOnCarpet`                                                                                                 | `Stuck`                     |
-| `WheelsSuspended`, `WheelsJammed`                                                                                                                                                                         | `WheelsJammed`              |
-| `MainBrushJammed`, `SideBrushJammed`, `SideBrushError`, `ClearBrushPositioningError`, `MoppingRollerJammed`, `MoppingRollerJammed2`                                                                       | `BrushJammed`               |
-| `NoDustbin`, `StrainerError`, `CleanAutoEmptyDock`                                                                                                                                                        | `DustBinMissing`            |
-| `FilterBlocked`                                                                                                                                                                                           | `DustBinFull`               |
-| `LowBattery`                                                                                                                                                                                              | `LowBattery`                |
-| `ChargingError`                                                                                                                                                                                           | `UnableToStartOrResume`     |
-| `DockNotConnectedToPower`, `ReturnToDockFail`, `DockLocatorError`                                                                                                                                         | `FailedToFindChargingDock`  |
-| `NogoZoneDetected`, `InvisibleWallDetected`, `CannotCrossCarpet`                                                                                                                                          | `CannotReachTargetArea`     |
-| `InternalError`, `TemperatureProtection`, `CleanCarouselException`, `FanError`, `BatteryError`, `AutoEmptyDockVoltage`, `AudioError`, `MoppingRollerNotLowered`, `SinkStrainerHoare`, `CheckCleanCarouse` | `UnableToCompleteOperation` |
-| `ClearWaterBoxHoare`, `ClearBrushInstalledProperly`, `FilterScreenException`, `UpWaterException`, `WaterCarriageDrop`                                                                                     | `WaterTankMissing`          |
-| `ClearWaterTankEmpty`                                                                                                                                                                                     | `WaterTankEmpty`            |
-| `DirtyWaterBoxHoare`, `DrainWaterException`, `CleanCarouselWaterFull`                                                                                                                                     | `DirtyWaterTankFull`        |
+| VacuumErrorCode(s)                                                                                                                                             | Matter ErrorState           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `None`                                                                                                                                                         | `NoError`                   |
+| `LidarBlocked`, `CompassError`, `CliffSensorError`, `OpticalFlowSensorDirt`, `WallSensorDirty`, `CameraError`, `WallSensorError`                               | `NavigationSensorObscured`  |
+| `BumperStuck`, `RobotTrapped`, `RobotTilted`, `VerticalBumperPressed`, `VibrariseJammed`, `RobotOnCarpet`                                                      | `Stuck`                     |
+| `WheelsSuspended`, `WheelsJammed`                                                                                                                              | `WheelsJammed`              |
+| `MainBrushJammed`, `SideBrushJammed`, `SideBrushError`, `ClearBrushPositioningError`, `MoppingRollerJammed`, `MoppingRollerJammed2`, `MoppingRollerNotLowered` | `BrushJammed`               |
+| `NoDustbin`                                                                                                                                                    | `DustBinMissing`            |
+| `StrainerError`, `CleanAutoEmptyDock`, `AutoEmptyDockFanError`, `FilterBlocked`                                                                                | `DustBinFull`               |
+| `LowBattery`                                                                                                                                                   | `LowBattery`                |
+| `ChargingError`                                                                                                                                                | `UnableToStartOrResume`     |
+| `DockNotConnectedToPower`, `ReturnToDockFail`, `DockLocatorError`                                                                                              | `FailedToFindChargingDock`  |
+| `NogoZoneDetected`, `InvisibleWallDetected`, `CannotCrossCarpet`                                                                                               | `CannotReachTargetArea`     |
+| `InternalError`, `TemperatureProtection`, `CleanCarouselException`, `FanError`, `BatteryError`, `AutoEmptyDockVoltage`, `AudioError`, `CheckCleanCarouse`      | `UnableToCompleteOperation` |
+| `SinkStrainerHoare`, `ClearWaterBoxHoare`, `ClearBrushInstalledProperly`, `UpWaterException`                                                                   | `WaterTankMissing`          |
+| `FilterScreenException`                                                                                                                                        | `WaterTankLidOpen`          |
+| `WaterCarriageDrop`                                                                                                                                            | `MopCleaningPadMissing`     |
+| `ClearWaterTankEmpty`                                                                                                                                          | `WaterTankEmpty`            |
+| `DirtyWaterBoxHoare`                                                                                                                                           | `DirtyWaterTankMissing`     |
+| `DrainWaterException`, `CleanCarouselWaterFull`                                                                                                                | `DirtyWaterTankFull`        |
+| _(any other non-zero)_                                                                                                                                         | `UnableToCompleteOperation` |
 
 ---
 
@@ -44,15 +49,18 @@ For devices with an auto-empty dock, the dock reports status as a bitmask intege
 | 8–9   | `waterBoxFilterStatus` | 0=Unknown, 1=Error, 2=OK |
 | 10–11 | `cleanFluidStatus`     | 0=Unknown, 1=Error, 2=OK |
 
+`hasError()` returns true when **any** of the six fields above is in the Error state (value `1`), including `isUpdownWaterReady`.
+
 `getMatterOperationalError()` reads these fields in priority order and returns the first matching `ErrorState`:
 
-| Priority    | Field                        | ErrorState           |
-| ----------- | ---------------------------- | -------------------- |
-| 1 (highest) | `cleanFluidStatus` error     | `WaterTankMissing`   |
-| 2           | `waterBoxFilterStatus` error | `WaterTankLidOpen`   |
-| 3           | `dustBagStatus` error        | `DustBinFull`        |
-| 4           | `dirtyWaterBoxStatus` error  | `DirtyWaterTankFull` |
-| 5 (lowest)  | `clearWaterBoxStatus` error  | `WaterTankEmpty`     |
+| Priority    | Field                        | ErrorState                  |
+| ----------- | ---------------------------- | --------------------------- |
+| 1 (highest) | `clearWaterBoxStatus` error  | `WaterTankEmpty`            |
+| 2           | `dirtyWaterBoxStatus` error  | `DirtyWaterTankFull`        |
+| 3           | `dustBagStatus` error        | `DustBinMissing`            |
+| 4           | `cleanFluidStatus` error     | `WaterTankMissing`          |
+| 5           | `waterBoxFilterStatus` error | `WaterTankMissing`          |
+| 6 (lowest)  | `isUpdownWaterReady` error   | `UnableToCompleteOperation` |
 
 ---
 
@@ -60,13 +68,16 @@ For devices with an auto-empty dock, the dock reports status as a bitmask intege
 
 | DockErrorCode                                     | ErrorState                  |
 | ------------------------------------------------- | --------------------------- |
-| `WaterEmpty`                                      | `WaterTankEmpty`            |
+| `None`                                            | `NoError`                   |
+| `NoDustbinOrFilter`                               | `DustBinMissing`            |
+| `AutoEmptyDockFanError`                           | `DustBinFull`               |
+| `AutoEmptyDockVoltageError`                       | `UnableToCompleteOperation` |
 | `DuctBlockage`                                    | `DustBinFull`               |
+| `WaterEmpty`                                      | `WaterTankEmpty`            |
 | `WasteWaterTankFull`, `CleaningTankFullOrBlocked` | `DirtyWaterTankFull`        |
 | `MaintenanceBrushJammed`                          | `BrushJammed`               |
 | `DirtyTankLatchOpen`                              | `DirtyWaterTankMissing`     |
 | `NoDustbin`                                       | `DustBinMissing`            |
-| `None`                                            | `NoError`                   |
 | _(any other)_                                     | `UnableToCompleteOperation` |
 
 ---
