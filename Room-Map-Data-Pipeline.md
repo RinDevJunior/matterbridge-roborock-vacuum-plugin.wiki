@@ -161,30 +161,140 @@ See [Message Listeners Architecture](Message-Listeners-Architecture) for the ful
 
 ---
 
+## V1 Protocol: Legacy Room Resolution Fallback
+
+**Status:** Implemented and validated against Roborock Q7-generation (V1) devices. Resolves `currentArea` when a status update arrives during active multi-room cleaning without segment-level `cleaningInfo`.
+
+Source files:
+
+- `src/runtimes/handlers/serviceAreaHandler.ts` — `handleCleaningWithoutInfo()` fallback logic (lines 233–252)
+- `src/roborockCommunication/routing/listeners/implementation/mapInfoListener.ts` — `tryParseV1MapBinary()` parser
+- `src/services/areaManagementService.ts` — cache storage and refresh request routing
+- `src/services/messageRoutingService.ts` — `requestHomeMapPush()` RPC wrapper
+
+### Flow Diagram
+
+```
+Status update arrives (state in CLEANING_STATES)
+  ↓
+serviceAreaHandler.handleCleaningWithoutInfo()
+  ↓ (device.pv === ProtocolVersion.V1?)
+Yes → Get RoomIndexMap from AreaManagementService
+  ↓
+  → Check V1 segment cache (getV1ResolvedSegment, 30s TTL)
+    ↓
+    ├─ Cache HIT: segmentId in cache
+    │   ↓
+    │   → Resolve segmentId → areaId via RoomIndexMap.getAreaId() or getAreaIdV2()
+    │   ↓
+    │   → updateCurrentArea(resolved areaId or null)
+    │
+    └─ Cache MISS: no cache entry
+        ↓
+        → requestV1MapRefresh() (fire-and-forget, async)
+          ↓
+          → messageRoutingService.requestHomeMapPush(duid)
+            ↓
+            → MessageDispatcher.getHomeMap(duid) RPC
+              ↓
+              (device asynchronously sends map_response push)
+        ↓
+        → Meanwhile, currentArea set to null (no resolution yet)
+        ↓
+        (async) MapInfoListener receives map_response (Protocol.map_response)
+          ↓
+          → tryParseV1MapBinary() gate: deviceProtocol === V1?
+            ↓
+            → decryptAndUnzipV1Map() → LegacyMapParser.parse() + resolveCurrentRoom()
+            ↓
+            → If room resolved: onV1RoomResolved callback
+              ↓
+              → AreaManagementService.setV1ResolvedSegment(duid, segmentId)
+                ↓
+                (cache updated; 30s TTL reset; next tick will hit the cache)
+```
+
+### Cache Behavior
+
+**Storage:** `AreaManagementService.v1RoomResolutionCache` (Map of duid → `{ segmentId, resolvedAtMs }`)
+
+**Staleness gate:** `getV1ResolvedSegment(duid, maxAgeMs = 30_000)`
+
+- Returns `number` if cache hit and entry is ≤30s old (default; customizable)
+- Returns `undefined` if cache miss or stale (>30s)
+
+**Wiring:**
+
+- **Write:** `MapInfoListener.tryParseV1MapBinary()` calls `onV1RoomResolved` callback (bound in `ConnectionService`) → `AreaManagementService.setV1ResolvedSegment()`
+- **Read:** `serviceAreaHandler.handleCleaningWithoutInfo()` → `RoborockService.getV1ResolvedSegment()` → `AreaManagementService.getV1ResolvedSegment()`
+- **Cleanup:** `AreaManagementService.clearAll()` wipes the cache on disconnect/reload
+
+### Important Nuances
+
+**Protocol gate:** The fallback logic is gated on `robot.device.pv === ProtocolVersion.V1` and only runs when:
+
+1. Status update state is in `CLEANING_STATES` (actively cleaning), AND
+2. `cleaningInfo` is absent (no segment info), AND
+3. `selectedAreas` does not resolve to exactly one area (else the dominant path handles it)
+
+When all three conditions hold, the fallback checks the cache; if stale/empty, it requests a fresh map push.
+
+**Not reachable via resolveAreaFromCleaningInfo:** An earlier implementation mistakenly placed the fallback inside `resolveAreaFromCleaningInfo`, making it dead code (that function only runs when `cleaningInfo` IS present). The correct placement in `handleCleaningWithoutInfo()` was fixed during review and validated by test cases.
+
+**Fail-safe:** If the V1 parser can't resolve a segment (missing `roomIndexMap`, empty cache, unmapped segment ID), `currentArea` falls back to `null` — same as prior behavior; never guesses a wrong area.
+
+### RoomIndexMap Lookup
+
+The resolved segment ID is looked up in the cached `RoomIndexMap` via two strategies (tried in order):
+
+1. **Map-aware:** `roomIndexMap.getAreaId(segmentId, robot.homeInFo.activeMapId)` — uses both segment and map context (primary for multi-map devices)
+2. **Map-agnostic:** `roomIndexMap.getAreaIdV2(segmentId)` — lookup by segment ID alone (fallback for single-map or when active map is unknown)
+
+If both fail, `currentArea` is set to `null`.
+
+### Fire-and-Forget Refresh Throttle
+
+`requestV1MapRefresh()` is throttled to cache-miss only — it does NOT fire on every tick. The logic in `handleCleaningWithoutInfo()` checks:
+
+```typescript
+if (cachedSegmentId !== undefined) {
+  // Use cache — don't refresh
+} else {
+  // Cache empty/stale — refresh once, fire-and-forget
+  void platform.roborockService.requestV1MapRefresh(robot.device.duid);
+}
+```
+
+This prevents spamming the device with repeated `getHomeMap` RPCs while the async map push is in flight.
+
+---
+
 ## AreaManagementService Endpoint
 
 Source: `src/services/areaManagementService.ts`
 
 `AreaManagementService` is the final consumer of room/map data. All state is stored per-device, keyed by `duid`.
 
-| Method                                                                | Description                                                                                       |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `resolveInitialAreas(duid)`                                           | Sync bootstrap before robot construction; prefetches all maps when `enableMultipleMap` is on      |
-| `ensureAreasForMap(duid, mapId, options?)`                            | Lazy-loads rooms for a map (optionally `switchFirst`); used by `handleActiveMapChanged`           |
-| `applySupportedAreasResult(duid, result, mergeMapId?)`                | Unified publish path for live push updates; merges by map when `enableMultipleMap` + `mergeMapId` |
-| `setDeviceRooms(duid, rooms)`                                         | Caches cloud `RoomDto[]` for mapper name resolution                                               |
-| `setSupportedAreas(duid, areas)`                                      | Stores room list and fires `areasListener` callback                                               |
-| `setSupportedMaps(duid, maps)`                                        | Stores map list                                                                                   |
-| `setSupportedAreaIndexMap(duid, indexMap)`                            | Stores `RoomIndexMap` for segment-id resolution                                                   |
-| `setSupportedRoutines(duid, routines)` / `getSupportedRoutines(duid)` | Caches routine areas per device                                                                   |
-| `setSelectedAreas(duid, ids)` / `getSelectedAreas(duid)`              | Tracks selected area IDs per device                                                               |
-| `setProgress(duid, progress)` / `getProgress(duid)`                   | Tracks per-area cleaning progress                                                                 |
-| `getMapInfo(duid)`                                                    | Fetches map info; V2 fire-and-forget when `liveMapUpdates`, else sync query-response              |
-| `getRoomMap(duid, activeMap)`                                         | Fetches room mapping; same live/sync split as `getMapInfo`                                        |
-| `isMultipleMapEnabled()`                                              | Returns the `enableMultipleMap` flag passed at construction                                       |
-| `startPeriodicRefresh(duid, intervalMs?)`                             | Starts 5-minute refresh interval (default) for room/map data                                      |
-| `stopPeriodicRefresh(duid)`                                           | Clears the refresh interval                                                                       |
-| `clearAll()`                                                          | Wipes all in-memory data (including `mapInfoCache`) and stops all refresh timers                  |
+| Method                                                                            | Description                                                                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `resolveInitialAreas(duid)`                                                       | Sync bootstrap before robot construction; prefetches all maps when `enableMultipleMap` is on            |
+| `ensureAreasForMap(duid, mapId, options?)`                                        | Lazy-loads rooms for a map (optionally `switchFirst`); used by `handleActiveMapChanged`                 |
+| `applySupportedAreasResult(duid, result, mergeMapId?)`                            | Unified publish path for live push updates; merges by map when `enableMultipleMap` + `mergeMapId`       |
+| `setDeviceRooms(duid, rooms)`                                                     | Caches cloud `RoomDto[]` for mapper name resolution                                                     |
+| `setSupportedAreas(duid, areas)`                                                  | Stores room list and fires `areasListener` callback                                                     |
+| `setSupportedMaps(duid, maps)`                                                    | Stores map list                                                                                         |
+| `setSupportedAreaIndexMap(duid, indexMap)`                                        | Stores `RoomIndexMap` for segment-id resolution                                                         |
+| `setSupportedRoutines(duid, routines)` / `getSupportedRoutines(duid)`             | Caches routine areas per device                                                                         |
+| `setSelectedAreas(duid, ids)` / `getSelectedAreas(duid)`                          | Tracks selected area IDs per device                                                                     |
+| `setProgress(duid, progress)` / `getProgress(duid)`                               | Tracks per-area cleaning progress                                                                       |
+| `getMapInfo(duid)`                                                                | Fetches map info; V2 fire-and-forget when `liveMapUpdates`, else sync query-response                    |
+| `getRoomMap(duid, activeMap)`                                                     | Fetches room mapping; same live/sync split as `getMapInfo`                                              |
+| `isMultipleMapEnabled()`                                                          | Returns the `enableMultipleMap` flag passed at construction                                             |
+| `startPeriodicRefresh(duid, intervalMs?)`                                         | Starts 5-minute refresh interval (default) for room/map data                                            |
+| `stopPeriodicRefresh(duid)`                                                       | Clears the refresh interval                                                                             |
+| `setV1ResolvedSegment(duid, segmentId)` / `getV1ResolvedSegment(duid, maxAgeMs?)` | V1-only: cache segment ID from live map push; 30s default staleness window                              |
+| `requestV1MapRefresh(duid)`                                                       | V1-only: fire-and-forget RPC requesting fresh map push (via `messageRoutingService.requestHomeMapPush`) |
+| `clearAll()`                                                                      | Wipes all in-memory data (including `mapInfoCache`, V1 segment cache) and stops all refresh timers      |
 
 **Incremental merge:** `mergeSupportedAreasByMap` (`src/initialData/mergeSupportedAreasByMap.ts`) keeps areas from other maps when a single map's room data arrives, re-indexes `areaId`s, and rebuilds the `RoomIndexMap`.
 
