@@ -108,6 +108,7 @@ public configureHandler(behaviorHandler: BehaviorFactoryResult): void {
 ```
 
 **Line references:**
+
 - Entry point: `src/types/roborockVacuumCleaner.ts:169`
 - Error handler wrapper: `src/types/roborockVacuumCleaner.ts:317–330` (private method)
 
@@ -274,18 +275,18 @@ public async handle(duid: string, mode: number, activity: string, context: Handl
 
 ### 4a. Command Methods
 
-| Method | Maps to | Complexity |
-| --- | --- | --- |
-| `pauseClean(duid)` | `messageRoutingService.pauseClean()` | Direct passthrough |
-| `resumeClean(duid)` | `messageRoutingService.resumeClean()` | Direct passthrough |
-| `stopAndGoHome(duid)` | `messageRoutingService.stopAndGoHome()` | Direct passthrough |
-| `stopClean(duid)` | `messageRoutingService.stopClean()` | Direct passthrough |
-| `skipRoomCleaning(duid)` | `messageRoutingService.skipRoomCleaning()` | Direct passthrough |
-| `playSoundToLocate(duid)` | `messageRoutingService.playSoundToLocate()` | Direct passthrough |
-| `changeCleanMode(duid, setting)` | `messageRoutingService.changeCleanMode()` | Direct passthrough |
-| `startClean(duid)` | `messageRoutingService.startClean(buildCleanCommand(duid))` | Builds command first |
-| `setSelectedAreas(duid, areas)` | `areaService.setSelectedAreas()` | Only updates in-memory state |
-| `switchMap(duid, mapId)` | `messageRoutingService.switchMap()` | Direct passthrough |
+| Method                           | Maps to                                                     | Complexity                   |
+| -------------------------------- | ----------------------------------------------------------- | ---------------------------- |
+| `pauseClean(duid)`               | `messageRoutingService.pauseClean()`                        | Direct passthrough           |
+| `resumeClean(duid)`              | `messageRoutingService.resumeClean()`                       | Direct passthrough           |
+| `stopAndGoHome(duid)`            | `messageRoutingService.stopAndGoHome()`                     | Direct passthrough           |
+| `stopClean(duid)`                | `messageRoutingService.stopClean()`                         | Direct passthrough           |
+| `skipRoomCleaning(duid)`         | `messageRoutingService.skipRoomCleaning()`                  | Direct passthrough           |
+| `playSoundToLocate(duid)`        | `messageRoutingService.playSoundToLocate()`                 | Direct passthrough           |
+| `changeCleanMode(duid, setting)` | `messageRoutingService.changeCleanMode()`                   | Direct passthrough           |
+| `startClean(duid)`               | `messageRoutingService.startClean(buildCleanCommand(duid))` | Builds command first         |
+| `setSelectedAreas(duid, areas)`  | `areaService.setSelectedAreas()`                            | Only updates in-memory state |
+| `switchMap(duid, mapId)`         | `messageRoutingService.switchMap()`                         | Direct passthrough           |
 
 **Source:** `src/services/roborockService.ts:174–341`.
 
@@ -520,6 +521,7 @@ Trace of a single `PAUSE` command from HomeKit to device:
 1. **Matter Cluster:** Apple Home invokes `RvcOperationalState.pause()` command on the vacuum device.
 
 2. **Entry Point (Line 196):** `configureHandler` registered `CommandNames.PAUSE`:
+
    ```typescript
    this.addCommandHandlerWithErrorHandling(CommandNames.PAUSE, async () => {
      this.log.info('Pause command received');
@@ -530,6 +532,7 @@ Trace of a single `PAUSE` command from HomeKit to device:
 3. **Behavior Execution:** `BehaviorDeviceGeneric.executeCommand('pause')` looks up the handler.
 
 4. **Common Command Handler (Line 24–27):** Handler registered in `registerCommonCommands()`:
+
    ```typescript
    handler.setCommandHandler(CommandNames.PAUSE, async () => {
      logger.notice(`${behaviorName}-Pause`);
@@ -538,6 +541,7 @@ Trace of a single `PAUSE` command from HomeKit to device:
    ```
 
 5. **RoborockService (Line 315–317):** Facade method:
+
    ```typescript
    public async pauseClean(duid: string): Promise<void> {
      return this.messageRoutingService.pauseClean(duid);
@@ -545,6 +549,7 @@ Trace of a single `PAUSE` command from HomeKit to device:
    ```
 
 6. **MessageRoutingService (Line 110–113):** Delegation to dispatcher:
+
    ```typescript
    public async pauseClean(duid: string): Promise<void> {
      this.logger.debug('MessageRoutingService - pauseClean');
@@ -553,6 +558,7 @@ Trace of a single `PAUSE` command from HomeKit to device:
    ```
 
 7. **V10MessageDispatcher (Line 123–126):** Protocol-specific RPC:
+
    ```typescript
    public pauseCleaning(duid: string): Promise<void> {
      const request = new RequestMessage({ method: 'app_pause' });
