@@ -49,18 +49,17 @@ For devices with an auto-empty dock, the dock reports status as a bitmask intege
 | 8–9   | `waterBoxFilterStatus` | 0=Unknown, 1=Error, 2=OK |
 | 10–11 | `cleanFluidStatus`     | 0=Unknown, 1=Error, 2=OK |
 
-`hasError()` returns true when **any** of the six fields above is in the Error state (value `1`), including `isUpdownWaterReady`.
+`hasError()` returns true when **any** of the five fields above is in the Error state (value `1`). Note: `isUpdownWaterReady` is parsed but excluded from error determination as it does not reliably signal actual dock faults on real hardware.
 
 `getMatterOperationalError()` reads these fields in priority order and returns the first matching `ErrorState`:
 
-| Priority    | Field                        | ErrorState                  |
-| ----------- | ---------------------------- | --------------------------- |
-| 1 (highest) | `clearWaterBoxStatus` error  | `WaterTankEmpty`            |
-| 2           | `dirtyWaterBoxStatus` error  | `DirtyWaterTankFull`        |
-| 3           | `dustBagStatus` error        | `DustBinMissing`            |
-| 4           | `cleanFluidStatus` error     | `WaterTankMissing`          |
-| 5           | `waterBoxFilterStatus` error | `WaterTankMissing`          |
-| 6 (lowest)  | `isUpdownWaterReady` error   | `UnableToCompleteOperation` |
+| Priority    | Field                        | ErrorState           |
+| ----------- | ---------------------------- | -------------------- |
+| 1 (highest) | `clearWaterBoxStatus` error  | `WaterTankEmpty`     |
+| 2           | `dirtyWaterBoxStatus` error  | `DirtyWaterTankFull` |
+| 3           | `dustBagStatus` error        | `DustBinMissing`     |
+| 4           | `cleanFluidStatus` error     | `WaterTankMissing`   |
+| 5 (lowest)  | `waterBoxFilterStatus` error | `WaterTankMissing`   |
 
 ---
 
