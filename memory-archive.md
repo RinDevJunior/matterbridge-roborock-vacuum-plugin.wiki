@@ -70,6 +70,9 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 - **VacuumStatus tests:** `it.each` full `VACUUM_ERROR_TO_MATTER` table in `src/tests/model/VacuumStatus.test.ts`; unknown `999`/`47` → `UnableToCompleteOperation`; `hasError` for None/unknown/33; `VACUUM_ERROR_TO_MATTER.size` vs enum count. Slim semantic groups in `getOperationalStates.test.ts`.
 - **CLI command tests (`src/tests/cli/`):** mock module boundaries via `vi.mock` with relative `.js` paths, static-import after the mocks. Class constructor mocks need a real `function` (not arrow) in `mockImplementation` or `new` throws.
 - **AreaManagementService.resolveInitialAreas tests:** calls `getMapInfo` then `getRoomMap`, catches errors without throwing. Verify call order with `mock.invocationCallOrder`, error logging with `logger.error`.
+- **RoborockVacuumCleaner constructor:** pass `resolvedAreas`/`resolvedMaps` (7th/8th params); `initializeDeviceConfiguration` merges resolved first, routines appended (map 999 if `showRoutinesAsRoom`). Use `asPartial<...>` for both config mocks.
+- **handleDeviceStatusSimpleUpdate tests:** shared `applyResolvedStateUpdates` helper; mock `DockStationStatus` via `asPartial` with all 6 status codes + `hasError`. Test Idle/Cleaning, operationalError resolution, dss short-circuit, completion timing.
+- **buildProgressUpdate tests:** `estimatedTime` set only on newly-created active-area entry; existing entries never overwritten; status transitions preserve `estimatedTime`. Call with `(existing, selectedAreas, activeAreaId, estimatedTimeForActiveArea)`.
 
 ## B01/Q7/Q10 current-room detection — reference research (external)
 
