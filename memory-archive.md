@@ -4,6 +4,8 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 
 ## Architecture Insights (archived)
 
+- `ModeUtils.assertModeChange` (matter.js mode-base) never checks operational state for Run/Clean Mode — only "is newMode supported"; mid-clean mode changes already work with zero guards anywhere in the chain.
+- `ModeResolver.resolveFallback()` (`modeResolver.ts:55`, pre-fix Jul 22) discarded suction power/water flow entirely once the exact `suctionPower:waterFlow:mopRoute` triple missed all ~19 presets — always returned generic "...Default" (Auto tag). Any real mode (e.g. Max) with a non-canonical water/route combo showed as "Automatic" in HomeKit. Fix: category-aware match on suction power (vacuum/vacuum+mop) or water flow (mop-only) before falling to generic Default.
 - Room data (supportedAreas, roomIndexMap) is in-memory only inside `AreaManagementService` private Maps keyed by duid — no file/db persistence.
 - Room name resolution (`getSupportedAreas.ts:109-113`): `iot_name` → lookup by `iot_name_id` → `Unknown Room ${randomInt(1000,9999)}`. B01 path normalizes firmware tokens via `normalizeB01RoomName()`; R2 deterministic fallback deferred.
 - Q7 map fetch: `Q7MessageDispatcher.getRoomMap`/`getRoomMapV2` fire `service.upload_by_maptype` (`get_room_mapping`) with `{ force: 1, map_type: 0 }` — primary-only, no fallback retry; `activeMap` param retained but not sent.
@@ -21,6 +23,7 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 
 ## Common Pitfalls (archived)
 
+- `src/roborockCommunication/map/v1/` (not `map/legacy/`) is the live import path for `mapParser.js`/`v1MapDecryptor.js` — pre-existing uncommitted rename (Jul 3, 2026); don't revert if dirty.
 - `Device` (`roborockCommunication/models/device.ts`) has no `.rooms` — room data lives in `Device.mapInfos: MapEntry[]` (each entry has `.rooms: MapRoomDto[]`).
 - `npm run format` covers `**/*.md` — it can reformat markdown emphasis in unrelated dirty files. Diff-check after formatting and revert out-of-scope changes.
 - `LegacyMapParser` V1 widths: position x/y are `Int32LE` 4 bytes apart (`+0`, `+4`); image `segmentCount` `UInt32LE` at `+0x08`, top/left/height/width `Int32LE` at `+0x0c..+0x18`. Cross-check binary layouts against a second OSS parser.
