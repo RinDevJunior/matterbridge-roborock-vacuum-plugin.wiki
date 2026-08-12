@@ -4,6 +4,7 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 
 ## Architecture Insights (archived)
 
+- `ProgressStruct.estimatedTime` (ServiceArea) spec: set once at Progress-entry creation, unlike `estimatedEndTime` which re-publishes every tick. No per-room historical duration data exists (confirmed Jul 2026); only the active area can get a non-null estimate.
 - `ModeUtils.assertModeChange` (matter.js mode-base) never checks operational state for Run/Clean Mode — only "is newMode supported"; mid-clean mode changes already work with zero guards anywhere in the chain.
 - `ModeResolver.resolveFallback()` (`modeResolver.ts:55`, pre-fix Jul 22) discarded suction power/water flow entirely once the exact `suctionPower:waterFlow:mopRoute` triple missed all ~19 presets — always returned generic "...Default" (Auto tag). Any real mode (e.g. Max) with a non-canonical water/route combo showed as "Automatic" in HomeKit. Fix: category-aware match on suction power (vacuum/vacuum+mop) or water flow (mop-only) before falling to generic Default.
 - Room data (supportedAreas, roomIndexMap) is in-memory only inside `AreaManagementService` private Maps keyed by duid — no file/db persistence.
@@ -23,6 +24,7 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 
 ## Common Pitfalls (archived)
 
+- `handleCleaningWithoutInfo`'s `robot.getAttribute(ServiceArea.id,'currentArea',...)` reuse read (`serviceAreaHandler.ts:309`, PR #150/ef1efb1) was suspected unreliable from an older capture — SUPERSEDED (Aug 3, 2026): re-checked against `exampleData/matterbridge.log` (this is the only call site of that read, 34/34 occurrences match the prior write) — reads correctly in this capture. The "Fix (Jul 25): `AreaManagementService.lastKnownAreaCache`" previously recorded here was never actually implemented (`grep` confirms zero occurrences anywhere in `src/`) — treat as an unimplemented/aspirational note, not a shipped fix.
 - `src/roborockCommunication/map/v1/` (not `map/legacy/`) is the live import path for `mapParser.js`/`v1MapDecryptor.js` — pre-existing uncommitted rename (Jul 3, 2026); don't revert if dirty.
 - `Device` (`roborockCommunication/models/device.ts`) has no `.rooms` — room data lives in `Device.mapInfos: MapEntry[]` (each entry has `.rooms: MapRoomDto[]`).
 - `npm run format` covers `**/*.md` — it can reformat markdown emphasis in unrelated dirty files. Diff-check after formatting and revert out-of-scope changes.
