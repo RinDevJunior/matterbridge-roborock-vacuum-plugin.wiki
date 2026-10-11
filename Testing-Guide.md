@@ -17,6 +17,8 @@ The plugin uses **Vitest** on Node.js with TypeScript path resolution via Vite's
 
 Prefer `*:ci` scripts in automation — they write logs and print summaries instead of flooding context.
 
+`*:ci` scripts must be a single `node scripts/<name>.mjs` call (no `>`/`2>&1`/`;`/`&&`/`sh -c`) so they run under Windows cmd.exe — see `scripts/run-test-summary.mjs` and `scripts/run-type-check-summary.mjs` as the pattern.
+
 ---
 
 ## Configuration
