@@ -1,6 +1,6 @@
 # Testing Guide
 
-The plugin uses **Vitest** on Node.js with TypeScript path resolution via `vite-tsconfig-paths`. Tests mirror the `src/` layout under `src/tests/`.
+The plugin uses **Vitest** on Node.js with TypeScript path resolution via Vite's native `resolve.tsconfigPaths`. Tests mirror the `src/` layout under `src/tests/`.
 
 ---
 
@@ -35,7 +35,7 @@ Source: `vite.config.ts`
 | Coverage thresholds | 75% statements / branches / functions / lines                               |
 | Coverage excludes   | `src/tests/**`, `**/*.test.ts`, `**/*.d.ts`                                 |
 
-Path aliases follow `tsconfig.json` via `vite-tsconfig-paths`.
+Path aliases follow `tsconfig.json` via Vite's native `resolve.tsconfigPaths`.
 
 ---
 
