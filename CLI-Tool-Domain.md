@@ -12,26 +12,53 @@ Source: `src/cli/main.ts`
 
 ---
 
+## Usage
+
+```sh
+npm run build:local:ci                       # build dist/cli.js first
+npm run cli -- --command login               # save a session (.cli-session.json)
+npm run cli -- --command devices
+npm run cli -- --command status --duid <duid> [--local true] [--debug]
+```
+
+- `npm run cli` runs `node dist/cli.js`, so a built `dist/` and a saved session are required.
+- `--local true` sends commands over the local network (TCP) instead of MQTT.
+- `--debug` enables debug logging. `--help` prints the command list from `src/cli/help.ts`.
+
+### Quick Filter-Life Check
+
+`custom` sends any RPC method. To read the consumable counters on a V1 device:
+
+```sh
+npm run cli -- --command custom --duid <duid> --method get_consumable
+```
+
+The JSON includes `filter_work_time` in **seconds**. The plugin converts it to a percentage against a rated life of 540000 s (150 h). See [Troubleshooting](Troubleshooting#filter-life-percentage-does-not-match-the-roborock-app).
+
+---
+
 ## Full Command List
 
-| Command           | Description                                                                                                                                                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `login`           | Interactive: prompts for email and 2FA code, authenticates, and saves session to `.cli-session.json`                                                                                                                                     |
-| `devices`         | Lists all devices found in the saved session                                                                                                                                                                                             |
-| `status`          | Fetches and displays the current operational status of a device                                                                                                                                                                          |
-| `start`           | Sends a start-cleaning command                                                                                                                                                                                                           |
-| `stop`            | Sends a stop command                                                                                                                                                                                                                     |
-| `pause`           | Sends a pause command                                                                                                                                                                                                                    |
-| `resume`          | Sends a resume command                                                                                                                                                                                                                   |
-| `ping`            | Sends a ping to the device and reports latency                                                                                                                                                                                           |
-| `room-info`       | Lists all rooms and their numeric IDs (for use with room-cleaning commands)                                                                                                                                                              |
-| `map-info`        | Lists available maps                                                                                                                                                                                                                     |
-| `legacy-map-info` | V1 vacuums only: fetches live binary map (`get_map_v1`), decrypts the Protocol 301 push inner layer, resolves robot position to a room segment (enriched with room names from `get_multi_maps_list`), and prints position + segment list |
-| `b01-pose-info`   | Q10/B01 only (experimental): fetches B01 map binary, decodes `currentPose` and raw `roomMatrix` bytes from the RobotMap protobuf, prints pose + room list; room-from-pose resolution is a safe no-op until Phase 2                       |
-| `clean-mode`      | Retrieves and displays the current clean mode settings                                                                                                                                                                                   |
-| `network-info`    | Returns device network information: IP address, MAC address, WiFi SSID                                                                                                                                                                   |
-| `scenes`          | Lists all Roborock scenes / routines configured for the device                                                                                                                                                                           |
-| `custom`          | Sends an arbitrary RPC method name with optional parameters (fire-and-forget or query mode)                                                                                                                                              |
+| Command              | Description                                                                                                                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `login`              | Interactive: prompts for email and 2FA code, authenticates, and saves session to `.cli-session.json`                                                                                                                                     |
+| `devices`            | Lists all devices found in the saved session                                                                                                                                                                                             |
+| `status`             | Fetches and displays the current operational status of a device                                                                                                                                                                          |
+| `start`              | Sends a start-cleaning command                                                                                                                                                                                                           |
+| `stop`               | Sends a stop command                                                                                                                                                                                                                     |
+| `pause`              | Sends a pause command                                                                                                                                                                                                                    |
+| `resume`             | Sends a resume command                                                                                                                                                                                                                   |
+| `ping`               | Beep the robot to locate it (`find_me`)                                                                                                                                                                                                  |
+| `legacy-map-info-v2` | V1 vacuums only: dumps the V1 map (positions, segment bounds, grid/PPM files) for fixture capture                                                                                                                                        |
+| `b01-map-info`       | Q7/Q10 B01 map parser classifier run against a live device (experimental, diagnostic)                                                                                                                                                    |
+| `room-info`          | Lists all rooms and their numeric IDs (for use with room-cleaning commands)                                                                                                                                                              |
+| `map-info`           | Lists available maps                                                                                                                                                                                                                     |
+| `legacy-map-info`    | V1 vacuums only: fetches live binary map (`get_map_v1`), decrypts the Protocol 301 push inner layer, resolves robot position to a room segment (enriched with room names from `get_multi_maps_list`), and prints position + segment list |
+| `b01-pose-info`      | Q10/B01 only (experimental): fetches B01 map binary, decodes `currentPose` and raw `roomMatrix` bytes from the RobotMap protobuf, prints pose + room list; room-from-pose resolution is a safe no-op until Phase 2                       |
+| `clean-mode`         | Retrieves and displays the current clean mode settings                                                                                                                                                                                   |
+| `network-info`       | Returns device network information: IP address, MAC address, WiFi SSID                                                                                                                                                                   |
+| `scenes`             | Lists all Roborock scenes / routines configured for the device                                                                                                                                                                           |
+| `custom`             | Sends an arbitrary RPC method name with optional parameters (fire-and-forget or query mode)                                                                                                                                              |
 
 ---
 

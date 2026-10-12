@@ -115,7 +115,7 @@ Registered per-device in `ConnectionService` when the device connects. Handles a
 - Calls `updateAreas` with the combined `RoomMap` + `MapInfo`.
 - Fires `onActiveMapChanged` if map ID is embedded in the binary.
 
-`B01MapParser` also decodes `currentPose` (field 8) and raw `roomMatrix` bytes (field 13) from the RobotMap protobuf, but production `MapInfoListener` does not use them yet — pose-to-room resolution and live `currentArea` wiring are **Phase 2 (deferred)**. Phase 1 exposes decode via the `b01-pose-info` CLI only. See [B01 Map Parsing](B01-Map-Parsing).
+`B01MapParser` also decodes `currentPose` (field 8) and raw `roomMatrix` bytes (field 13) from the RobotMap protobuf, but production `MapInfoListener` does not use them yet — pose-to-room resolution is **Phase 2 (deferred)**. B01/Q10 `currentArea` is driven by `room_id_list` in status pushes instead (see §6). Phase 1 exposes decode via the `b01-pose-info` CLI only. See [B01 Map Parsing](B01-Map-Parsing).
 
 ---
 
@@ -145,11 +145,12 @@ RoomMap + MapInfo
 
 Triggered when `onActiveMapChanged` fires (from `MapInfoListener`):
 
-1. **Skip if actively cleaning** — ignores map changes while `operationalState` is not Docked/Stopped/Error.
-2. **Lazy-load rooms** — if no areas exist for the new `mapId`, calls `ensureAreasForMap(duid, mapId)` to fetch and merge them.
-3. **Validate against Matter** — intersects area IDs with the Matter `supportedAreas` attribute currently on the endpoint (guards against stale/partial data).
-4. Sets `selectedAreas` to valid area IDs on that map.
-5. Clears `currentArea`, `estimatedEndTime`, and `progress`.
+1. **Discard pending restored run** — if a V1 run was restored after restart and not yet confirmed, it is discarded (see [Service Area Update](Service-Area-Update), Cleaning Run Persistence).
+2. **Skip if actively cleaning** — ignores map changes while `operationalState` is one of Running, Paused, SeekingCharger, EmptyingDustBin, CleaningMop, FillingWaterTank, or UpdatingMaps.
+3. **Lazy-load rooms** — if no areas exist for the new `mapId`, calls `ensureAreasForMap(duid, mapId)` to fetch and merge them.
+4. **Validate against Matter** — intersects area IDs with the Matter `supportedAreas` attribute currently on the endpoint (guards against stale/partial data).
+5. Sets `selectedAreas` to valid area IDs on that map.
+6. Clears `currentArea`, `estimatedEndTime`, and `progress` (progress mirror reset to `[]`).
 
 ---
 
@@ -157,6 +158,10 @@ Triggered when `onActiveMapChanged` fires (from `MapInfoListener`):
 
 When a status push arrives during cleaning:
 
-- **Idle**: restores `selectedAreas` from service, clears `currentArea`.
-- **Cleaning, no `cleaningInfo`**: infers current area from previously selected areas and clean progress counters.
-- **Cleaning with `cleaningInfo`**: resolves `segment_id` → `areaId` via `RoomIndexMap`, sets `currentArea`.
+- **Run start**: progress is reseeded with Pending rows for the selected areas (or all rooms of the active map) before `currentArea` is resolved.
+- **Idle**: restores `selectedAreas` from service, clears `currentArea` and `estimatedEndTime`, and clears progress unless it is already finalized.
+- **Docked/Charging with no active cleaning**: publishing is skipped so finalized progress is kept. On the run-end transition, progress is finalized (Operating → Completed, Pending → Skipped) and `currentArea` is cleared.
+- **Cleaning, no `cleaningInfo`**: a single selected area is used directly. With multiple selected areas, the V1 resolved segment is used if confirmed, else the last known `currentArea` if still selected, else the first selected area.
+- **Cleaning with `cleaningInfo`**: resolves `segment_id` → `areaId` via `RoomIndexMap` (`getAreaId`, then `getAreaIdV2`), then publishes `selectedAreas`, `currentArea`, `estimatedEndTime`, and `progress`. B01/Q10 pushes supply `segment_id` from `room_id_list`.
+
+Details: [Service Area Update](Service-Area-Update).

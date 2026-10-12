@@ -32,8 +32,10 @@ const supportedMaps = resolved.supportedMaps;
 ### 2. Instantiate the Endpoint
 
 ```typescript
-new RoborockVacuumCleaner(vacuum, homeInfo, configManager, roborockService, log, supportedAreas, supportedMaps)
+new RoborockVacuumCleaner(vacuum, homeInfo, configManager, roborockService, log, supportedAreas, supportedMaps, restoredRun?)
 ```
+
+`restoredRun` (optional `RestoredRunSeed`) is only passed when a saved cleaning run was validated on startup (V1, `enablePersistCleaningState` on). See [Startup & Initialization](Startup-Initialization) and [Types & Message Contracts](Types-Message-Contracts).
 
 The constructor immediately calls `getSupportedCleanModes`, `getOperationalStates`, and `getRunModeOptions` to populate the cluster's initial attribute values from the device model and feature flags. Pre-resolved areas/maps are written to the `ServiceArea` cluster at construction time.
 
@@ -65,16 +67,17 @@ An `areasListener` callback is registered on `AreaManagementService`. When the p
 
 ## Matter Clusters on Each Endpoint
 
-| Cluster                         | Purpose                                                                             |
-| ------------------------------- | ----------------------------------------------------------------------------------- |
-| `RvcRunMode`                    | Exposes run modes: Idle, Cleaning, Mapping                                          |
-| `RvcCleanMode`                  | All supported clean mode entries for this device (vacuuming, mopping, combo modes)  |
-| `RvcOperationalState`           | Current operational state (Docked, Cleaning, Charging, etc.) and error state        |
-| `PowerSource`                   | Battery level percentage and charge state                                           |
-| `ServiceArea`                   | Supported maps, supported areas (rooms), current area, selected areas, and routines |
-| `BridgedDeviceBasicInformation` | Serial number, vendor name/ID, product name/ID, software version                    |
-| `Identify`                      | Audible beep identification (5-second duration)                                     |
-| `Descriptor`                    | Device type list (RVC device type + bridged node)                                   |
+| Cluster                         | Purpose                                                                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RvcRunMode`                    | Exposes run modes: Idle, Cleaning, Mapping                                                                                                      |
+| `RvcCleanMode`                  | All supported clean mode entries for this device (vacuuming, mopping, combo modes)                                                              |
+| `RvcOperationalState`           | Current operational state (Docked, Cleaning, Charging, etc.) and error state                                                                    |
+| `PowerSource`                   | Battery level percentage and charge state                                                                                                       |
+| `ServiceArea`                   | Supported maps, supported areas (rooms), current area, selected areas, and routines                                                             |
+| `BridgedDeviceBasicInformation` | Serial number, vendor name/ID, product name/ID, software version                                                                                |
+| `Identify`                      | Audible beep identification (5-second duration)                                                                                                 |
+| `Descriptor`                    | Device type list (RVC device type + bridged node)                                                                                               |
+| `HepaFilterMonitoring`          | V1 only, when `enableFilterMonitoring` is on: filter condition % and change indication (see [Feature Flags](Feature-Flags-Device-Capabilities)) |
 
 ---
 

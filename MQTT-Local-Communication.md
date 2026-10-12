@@ -69,11 +69,28 @@ The MQTT library handles automatic reconnection on drops. Additionally:
 
 ---
 
+## Known Limitations and Future Work
+
+- **Recovery mechanism:** the hourly forced reconnect (`keepConnectionAlive`, see Reconnection Strategy) is still the only proactive recovery path.
+- **Shelved redesign:** a health-monitor / backoff redesign (PR #145) was reviewed and not adopted. Reasons are recorded in `workspace/review-pr-145-mqtt/answer.md`:
+  - Only `get_map_v1` is a secure request, so a health monitor would receive almost no signal.
+  - `disconnect()` returns early before clearing backoff timers.
+  - Manual reconnect bypasses backoff.
+- Any future redesign should address these three points first.
+
+---
+
 ## Local UDP Discovery
 
 Source: `src/roborockCommunication/local/udpClient.ts`
 
 `LocalNetworkUDPClient` listens on UDP port **58866** for device broadcast messages. This is used exclusively for B01 devices (Q7/Q10 product line).
+
+**Lifecycle (per device):**
+
+- The client is stored in `ConnectionService.udpClientMap`, keyed by DUID. Port 58866 is shared by all B01 devices.
+- It is created only on the fall-through path: the device status carries no IP, or local setup failed. When local setup succeeds (fast path), no UDP socket is opened.
+- Re-initialising a device calls `closeUdpClient(duid)` on the old client first. Shutdown closes every stored client and clears the map.
 
 Broadcast message formats:
 

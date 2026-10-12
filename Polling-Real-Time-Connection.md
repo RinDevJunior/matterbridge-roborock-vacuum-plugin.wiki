@@ -15,6 +15,8 @@ The plugin supports two real-time push paths depending on the device's protocol 
 
 When a real-time message arrives, `device.specs.hasRealTimeConnection = true` is set. The cloud polling interval acts as a fallback for stale data, not the primary update path.
 
+B01 (Q10) real-time pushes are parsed by `B01StatusListener`, which reads `room_id_list` (first entry used as `segment_id`, with a sticky last room id kept across messages) and `clean_progress` (DPS 87, mapped to `cleaningProcess.clean_percent`). A `clean_progress` message alone triggers a service-area update. See [B01 Map Parsing](B01-Map-Parsing) for the Q10 status fields.
+
 ---
 
 ## PollingService
@@ -25,6 +27,18 @@ Source: `src/services/pollingService.ts`
 
 - **`activateDeviceNotifyOverLocal(device)`**: starts a `setInterval` with a period of `refreshInterval × LOCAL_REFRESH_INTERVAL_MULTIPLIER`. On each tick it sends a `get_prop ['get_status']` request to the device via the local TCP client.
 - **`requestStatusOnce(duid)`**: sends a single one-shot status request outside of the polling interval. Used after command execution to get a quick state update.
+
+---
+
+## Consumable (Filter) Polling
+
+Source: `src/services/pollingService.ts` (`activateConsumablePollingOverLocal`), `src/services/roborockService.ts`
+
+- Started only when `platformConfigManager.isFilterMonitoringEnabled` is true (`enableFilterMonitoring` advanced setting). Applies to V1 devices.
+- Interval: `CONSUMABLE_STATUS_REFRESH_INTERVAL_MS` = 6 hours (`src/constants/timeouts.ts`). Much slower than status polling.
+- Each tick calls the dispatcher's optional `getConsumableStatus(duid)` (`get_consumable` / `filter_work_time`) and passes a non-empty result to the callback. If the dispatcher lacks the method, the tick does nothing.
+- Filter reset is a command, not polling: `resetFilterConsumable(duid)` (`reset_consumable`), triggered from `commonCommands.ts`.
+- Dispatcher methods: [Message Dispatchers & Protocol Routing](Message-Dispatchers-Protocol-Routing).
 
 ---
 

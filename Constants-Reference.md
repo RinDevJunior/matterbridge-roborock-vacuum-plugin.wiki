@@ -33,26 +33,27 @@ Source: `src/constants/ids.ts`
 
 Source: `src/constants/timeouts.ts`
 
-| Constant                            | Value              | Usage                                          |
-| ----------------------------------- | ------------------ | ---------------------------------------------- |
-| `MANUAL_RECONNECT_DELAY_MS`         | 30_000             | Manual reconnect if MQTT auto-reconnect stalls |
-| `MESSAGE_TIMEOUT_MS`                | 10_000             | Sync RPC / query timeout                       |
-| `RECONNECT_DELAY_MS`                | 10_000             | Delay before reconnect attempt                 |
-| `KEEPALIVE_INTERVAL_MS`             | 3_600_000 (1 h)    | MQTT keepalive ping interval                   |
-| `VERIFICATION_CODE_RATE_LIMIT_MS`   | 900_000 (15 min)   | Min gap between 2FA code requests              |
-| `DEFAULT_REFRESH_INTERVAL_SECONDS`  | 60                 | Default home-data poll interval                |
-| `REFRESH_INTERVAL_BUFFER_MS`        | 100                | Jitter buffer on refresh timer                 |
-| `MAX_RETRY_COUNT`                   | 10                 | Max generic retries                            |
-| `HELLO_RESPONSE_TIMEOUT_MS`         | 10_000             | Local hello handshake timeout                  |
-| `CONNECTION_RETRY_DELAY_MS`         | 1_000              | Delay between connect attempts                 |
-| `MAX_CONNECTION_ATTEMPTS`           | 30                 | Connect attempts before failure                |
-| `MQTT_REFRESH_INTERVAL_MULTIPLIER`  | 500                | `×` base interval for MQTT polling             |
-| `LOCAL_REFRESH_INTERVAL_MULTIPLIER` | 1_000              | `×` base interval for local polling            |
-| `FAILURE_THRESHOLD`                 | 5                  | Consecutive failures before backoff            |
-| `BACKOFF_DELAY_MS`                  | 1_800_000 (30 min) | Backoff after failure threshold                |
-| `BURST_POLLING_INTERVAL_MS`         | 10_000             | Burst poll interval after commands             |
-| `WATCHDOG_THRESHOLD_MS`             | 300_000 (5 min)    | No-update watchdog error threshold             |
-| `WATCHDOG_CHECK_INTERVAL_MS`        | 60_000 (1 min)     | Watchdog timer tick                            |
+| Constant                                | Value              | Usage                                            |
+| --------------------------------------- | ------------------ | ------------------------------------------------ |
+| `MANUAL_RECONNECT_DELAY_MS`             | 30_000             | Manual reconnect if MQTT auto-reconnect stalls   |
+| `MESSAGE_TIMEOUT_MS`                    | 10_000             | Sync RPC / query timeout                         |
+| `RECONNECT_DELAY_MS`                    | 10_000             | Delay before reconnect attempt                   |
+| `KEEPALIVE_INTERVAL_MS`                 | 3_600_000 (1 h)    | MQTT keepalive ping interval                     |
+| `VERIFICATION_CODE_RATE_LIMIT_MS`       | 900_000 (15 min)   | Min gap between 2FA code requests                |
+| `DEFAULT_REFRESH_INTERVAL_SECONDS`      | 60                 | Default home-data poll interval                  |
+| `REFRESH_INTERVAL_BUFFER_MS`            | 100                | Jitter buffer on refresh timer                   |
+| `MAX_RETRY_COUNT`                       | 10                 | Max generic retries                              |
+| `HELLO_RESPONSE_TIMEOUT_MS`             | 10_000             | Local hello handshake timeout                    |
+| `CONNECTION_RETRY_DELAY_MS`             | 1_000              | Delay between connect attempts                   |
+| `MAX_CONNECTION_ATTEMPTS`               | 30                 | Connect attempts before failure                  |
+| `MQTT_REFRESH_INTERVAL_MULTIPLIER`      | 500                | `×` base interval for MQTT polling               |
+| `LOCAL_REFRESH_INTERVAL_MULTIPLIER`     | 1_000              | `×` base interval for local polling              |
+| `FAILURE_THRESHOLD`                     | 5                  | Consecutive failures before backoff              |
+| `BACKOFF_DELAY_MS`                      | 1_800_000 (30 min) | Backoff after failure threshold                  |
+| `BURST_POLLING_INTERVAL_MS`             | 10_000             | Burst poll interval after commands               |
+| `WATCHDOG_THRESHOLD_MS`                 | 300_000 (5 min)    | No-update watchdog error threshold               |
+| `WATCHDOG_CHECK_INTERVAL_MS`            | 60_000 (1 min)     | Watchdog timer tick                              |
+| `CONSUMABLE_STATUS_REFRESH_INTERVAL_MS` | 21_600_000 (6 h)   | Consumable (filter life) status refresh interval |
 
 `DEFAULT_SERVICE_CONFIG` in `src/types/config.ts` duplicates some connection defaults (`connectionRetryDelayMs: 500`, `maxConnectionAttempts: 20`) for service-layer injection.
 
@@ -98,6 +99,28 @@ Source: `src/constants/device.ts`
 
 ---
 
+## Consumables (Filter Life)
+
+Source: `src/model/ConsumableStatus.ts` (not exported from `constants/index.ts`)
+
+| Constant                | Value            | Usage                                                                                                        |
+| ----------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| `FILTER_RATED_LIFE_SEC` | `540000` (150 h) | Rated HEPA filter life; denominator for condition % (see [Feature Flags](Feature-Flags-Device-Capabilities)) |
+
+---
+
+## Cleaning Run Persistence
+
+Source: `src/share/cleaningRunSnapshot.ts`
+
+| Constant                           | Value            | Usage                                                        |
+| ---------------------------------- | ---------------- | ------------------------------------------------------------ |
+| `CLEANING_RUN_SNAPSHOT_VERSION`    | `1`              | Snapshot schema version; mismatches are rejected on restore  |
+| `CLEANING_RUN_SNAPSHOT_MAX_AGE_MS` | `3 h`            | Saved run is discarded when older than this from last change |
+| `CLEANING_RUN_KEY_PREFIX`          | `'cleaningRun:'` | node-persist key prefix (`cleaningRun:<duid>`)               |
+
+---
+
 ## Estimated End Time
 
 Source: `src/share/estimatedEndTime.ts`
@@ -134,11 +157,11 @@ Documented in [Roborock Protocol & Wire Format](Roborock-Protocol-Wire-Format) a
 
 ## Plugin Metadata (package.json)
 
-| Field                  | Current value | Notes                                        |
-| ---------------------- | ------------- | -------------------------------------------- |
-| `version`              | `1.1.7-rc07`  | Release candidate; bumped by release-manager |
-| `engines.matterbridge` | `^3.9.4`      | Required Matterbridge version                |
-| `engines.node`         | `>=24 <25`    | Node 24.x only                               |
+| Field                  | Current value | Notes                                                                                                                       |
+| ---------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `version`              | `1.2.0-rc06`  | Release candidate; bumped by release-manager                                                                                |
+| `engines.matterbridge` | `^3.10.13`    | Required Matterbridge version (minimum 3.10.13; also in the `precondition` script `matterbridge@3.10.13`, not a dependency) |
+| `engines.node`         | `>=24 <25`    | Node 24.x only                                                                                                              |
 
 ---
 

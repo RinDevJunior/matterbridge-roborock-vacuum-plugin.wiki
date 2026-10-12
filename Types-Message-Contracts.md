@@ -184,6 +184,27 @@ Barrel export: `src/types/index.ts`
 
 ---
 
+## Persisted Cleaning Run Snapshot
+
+Source: `src/share/cleaningRunSnapshot.ts`, `src/services/cleaningRunStateStore.ts`
+
+Storage type only (not a `MessagePayload`). Saved per device under `cleaningRun:<duid>` when `enablePersistCleaningState` is on (V1 only).
+
+| Field             | Type                   | Description                                                     |
+| ----------------- | ---------------------- | --------------------------------------------------------------- |
+| `version`         | `1`                    | Schema version                                                  |
+| `duid`            | `string`               | Device id; must match on restore                                |
+| `savedAtMs`       | `number`               | Last change time; runs older than 3 h are discarded             |
+| `activeMapId`     | `number`               | Active map at save time                                         |
+| `areaFingerprint` | `string`               | Sorted `mapId:areaId:roomId` entries joined by `\|`; must match |
+| `selectedAreas`   | `number[]`             | Areas selected for the run                                      |
+| `currentArea`     | `number \| null`       | Area being cleaned                                              |
+| `progress`        | `{ areaId, status }[]` | Per-area progress; status only                                  |
+
+`parseCleaningRunSnapshot` rejects malformed input. `RestoredRunSeed` (`activeMapId`, `selectedAreas`, `currentArea`, `progress`) is the restore output passed to `RoborockVacuumCleaner` as its optional 8th constructor argument. `CleaningRunStateStore` methods never reject and skip duplicate saves.
+
+---
+
 ## DeviceState (in-memory)
 
 Source: `src/types/state.ts`

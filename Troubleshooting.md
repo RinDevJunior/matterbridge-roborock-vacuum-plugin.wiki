@@ -12,7 +12,7 @@ For issue reports, follow [`docs/README_REPORT_ISSUE.md`](../docs/README_REPORT_
 | -------------------------------------- | --------------------------------------------- |
 | Matterbridge **childbridge** mode      | Plugin does not load or devices do not appear |
 | Node **24.x** (`engines.node`)         | Install or runtime errors                     |
-| Matterbridge **≥ 3.9.4**               | API mismatch with `matterbridge` package      |
+| Matterbridge **≥ 3.10.13**             | API mismatch with `matterbridge` package      |
 | Valid Roborock account + home selected | No devices discovered                         |
 | Plugin built (`npm run build`)         | Stale or missing `dist/` behavior             |
 
@@ -144,6 +144,23 @@ Gated by `enableEstimatedEndTime` in advanced settings. Only active when:
 See [Service Area Update](Service-Area-Update).
 
 ---
+
+## Cleaning Run Not Restored After Restart (Persist Cleaning State)
+
+Setting: `enablePersistCleaningState` (advanced features, **V1 vacuums only**, experimental).
+
+- While a clean is running, the plugin saves the selected rooms and per-room progress. After a restart it restores them if the robot is still cleaning.
+- A saved run is **not** restored when the room list changed, the snapshot is too old, the device or version does not match, or the run is empty. Logs show `Saved cleaning run not restored: <reason>`.
+- Turning the flag **OFF** deletes all saved cleaning-run data at startup.
+
+## Clean Ends Early With Go Home
+
+A clean can stop and return to the dock when a Matter controller sends `goHome`. Check your automations and scenes first. The plugin maps `GoHome` to `stopAndGoHome`, which uses `app_charge` on the device.
+
+## Filter Life Percentage Does Not Match the Roborock App
+
+- The plugin computes filter condition from `filter_work_time` against a rated life of **540000 s (150 h)**. Other values in the Roborock app will not match.
+- Reads only apply to **V1** devices. Check the raw value with `npm run cli -- --command custom --duid <duid> --method get_consumable` (see [CLI Tool](CLI-Tool-Domain)).
 
 ## Build / Test Failures After Pull
 

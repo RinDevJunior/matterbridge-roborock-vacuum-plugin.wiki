@@ -6,18 +6,20 @@ The plugin uses **Vitest** on Node.js with TypeScript path resolution via Vite's
 
 ## Quick Commands
 
-| Command                       | Purpose                                              |
-| ----------------------------- | ---------------------------------------------------- |
-| `npm test`                    | Run full suite once                                  |
-| `npm run test:ci`             | JUnit report + compact failure summary (CI / agents) |
-| `npm run test:coverage`       | V8 coverage with 75% thresholds                      |
-| `npm run test:file -- <path>` | Single file                                          |
-| `npm run test:affected`       | Tests for files changed vs HEAD (requires CodeGraph) |
-| `npm run precommit:ci`        | Lint + type-check + format + tests (summary output)  |
+| Command                       | Purpose                                                            |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `npm test`                    | Run full suite once                                                |
+| `npm run test:ci`             | JUnit report + compact failure summary (CI / agents)               |
+| `npm run test:coverage`       | V8 coverage with 75% thresholds                                    |
+| `npm run test:file -- <path>` | Single file                                                        |
+| `npm run test:affected`       | Tests for files changed vs HEAD (`scripts/run-affected-tests.mjs`) |
+| `npm run precommit:ci`        | Lint + type-check + format + tests (summary output)                |
 
 Prefer `*:ci` scripts in automation — they write logs and print summaries instead of flooding context.
 
-`*:ci` scripts must be a single `node scripts/<name>.mjs` call (no `>`/`2>&1`/`;`/`&&`/`sh -c`) so they run under Windows cmd.exe — see `scripts/run-test-summary.mjs` and `scripts/run-type-check-summary.mjs` as the pattern.
+`*:ci` scripts must be a single `node scripts/<name>.mjs` call (no `>`/`2>&1`/`;`/`&&`/`sh -c`) so they run under Windows cmd.exe — see `scripts/run-test-summary.mjs` and `scripts/run-type-check-summary.mjs` (`type-check:ci` uses the latter) as the pattern.
+
+`.gitattributes` sets `* text=auto eol=lf`, so checked-out files use LF line endings on every OS.
 
 ---
 
@@ -38,6 +40,12 @@ Source: `vite.config.ts`
 | Coverage excludes   | `src/tests/**`, `**/*.test.ts`, `**/*.d.ts`                                 |
 
 Path aliases follow `tsconfig.json` via Vite's native `resolve.tsconfigPaths`.
+
+### Coverage Status (dev)
+
+- Codecov view (excludes `src/cli/**`, which Codecov ignores): **99.8% lines, 98.4% branches**.
+- Raw `test:coverage` run that includes the CLI: about **89.5% lines, 88.4% branches**, because `vite.config.ts` excludes CLI tests.
+- Thresholds stay at 75%.
 
 ---
 
@@ -104,9 +112,15 @@ Globals remain enabled for legacy files.
 - Prefer `createMock*` helpers over inline 50-line mocks.
 - `restoreMocks: true` clears spies between tests — do not rely on mock call counts across `it` blocks unless re-setup in `beforeEach`.
 
+### Gap Coverage
+
+- One `<source>.gaps.test.ts` per source file for targeted gap coverage.
+- Use fake timers for timeouts and intervals; never open real sockets (mock them, e.g. `mock-socket`).
+- `checkDependencyVersions` logs an error on Node versions other than the pinned `>=24 <25`; tests that call it must pin `process.versions.node`.
+
 ### Naming
 
-- File: `<moduleUnderTest>.test.ts` or `<module>.<aspect>.test.ts`
+- File: `<moduleUnderTest>.test.ts`, `<module>.<aspect>.test.ts`, or `<source>.gaps.test.ts`
 - Describe blocks: class or function name
 - Integration tests: `module.lifecycle.test.ts`, `module.startup.test.ts`, `module.orchestration.test.ts`
 
@@ -141,11 +155,17 @@ Avoid tests that only assert mocks were called with no behavior verification.
 
 ## CI / Pre-commit Pipeline
 
-`precommit` runs sequentially: `lint` → `type-check` → `dup-check` (jscpd) → `format:check` → `test`.
+`precommit` runs sequentially: `lint` → `type-check` → `dup-check` (jscpd) → `format:check` → `doctor` → `test`.
 
 Agent-friendly summaries:
 
-- `lint:fix:ci`, `format:ci`, `type-check:ci`, `test:ci`, `diff:ci`, `precommit:ci`
+- `lint:fix:ci`, `format:ci`, `type-check:ci`, `test:ci`, `diff:ci`, `precommit:ci`, `build:local:ci`, `doctor:ci`
+
+GitHub Actions (`.github/workflows/build.yml`):
+
+- Matrix: Node `24.x` and `25.x` on `ubuntu-latest`, `windows-latest`, `macos-latest`. Runs `npm run lint`, `npm run test`, `npm run build`.
+- `coverage.yml` (Node 24, Ubuntu) runs coverage and uploads to Codecov, which also enforces a patch-coverage check.
+- `engines.node` is `>=24 <25`.
 
 JUnit output: `test-report.junit.xml` (parsed by `scripts/parse-junit-failures.mjs`).
 

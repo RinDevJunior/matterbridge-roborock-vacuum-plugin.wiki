@@ -1,8 +1,8 @@
 # Matterbridge Roborock Vacuum Plugin - Code Structure
 
-**Version:** 1.1.7-rc07
-**Last Updated:** July 9, 2026
-**Test Coverage:** 188 test files (Vitest)
+**Version:** 1.2.0-rc06
+**Last Updated:** October 12, 2026
+**Test Coverage:** about 280 test files (Vitest)
 
 ---
 
@@ -410,6 +410,7 @@ src/
 │   ├── connectionService.ts
 │   ├── emailNotificationService.ts
 │   ├── clientManager.ts
+│   ├── cleaningRunStateStore.ts  # cleaning run state store
 │   └── index.ts
 │
 ├── behaviors/                   # Device behavior implementations
@@ -595,7 +596,8 @@ src/
 │       ├── errorStateHandler.ts     # handleErrorOccurred
 │       ├── deviceStateHandler.ts    # handleDeviceStatusUpdate (returns bool), handleDeviceStatusSimpleUpdate
 │       ├── batteryStateHandler.ts   # handleBatteryUpdate
-│       └── cleanModeHandler.ts      # handleCleanModeUpdate
+│       ├── cleanModeHandler.ts      # handleCleanModeUpdate
+│       └── consumableStateHandler.ts  # consumable (filter) state updates
 │
 ├── initialData/                 # Initial data fetchers
 │   ├── getBatteryStatus.ts      # getBatteryStatus, getBatteryState
@@ -656,6 +658,7 @@ src/
 │   ├── helper.ts                # Helper functions
 │   ├── matterStateNames.ts      # Matter state name mappings
 │   ├── runtimeHelper.ts         # Runtime helper utilities
+│   ├── cleaningRunSnapshot.ts   # cleaning run snapshot
 │   └── stateResolver.ts         # Device state resolution
 │
 ├── cli/                         # CLI tool for standalone device interaction
@@ -1071,6 +1074,7 @@ destroy(): Promise<void>;
 
 - `activateDeviceNotifyOverLocal()` - Start local polling
 - `activateDeviceNotifyOverMQTT()` - Start MQTT polling
+- `activateConsumablePollingOverLocal()` - Start 6-hourly consumable (filter) polling for V1 devices when filter monitoring is on
 - `stopPolling()` - Stop all polling
 
 ### **AreaManagementService** ([areaManagementService.ts](../src/services/areaManagementService.ts))
@@ -1282,6 +1286,7 @@ All exported from [errors/index.ts](../src/errors/index.ts).
 - `CleanCommand` / `CleanSelection` - discriminated unions for routine/room/global clean requests
 - `CloudMessageModel` - `{ duid, dps }` shape for cloud MQTT messages
 - `DockStationStatus` - parses the dock status bit-field (clean fluid, water box filter, dust bag, dirty/clear water box, updown water ready) into `DockStationStatusCode`; `hasError()`, `getMatterOperationalError()`, static `parseDockStationStatus()`/`parseDockErrorCode()`
+- `ConsumableStatus` - consumable (filter life) status returned by `getConsumableStatus`
 - `VacuumStatus` - wraps `VacuumErrorCode` and maps it to `RvcOperationalState.ErrorState` via `getErrorState()`
 - `RoborockPluginPlatformConfig` - `PlatformConfig` extension with `authentication`, `pluginConfiguration`, `advancedFeature` sections; includes `CleanModeSettings`, `MatterOverrideSettings`, `EmailNotificationSettings`, and `createDefaultAdvancedFeature()`/`createDefaultCleanModeSettings()` factories
 - `ExperimentalFeatureSetting` - empty placeholder file, no exports
@@ -1592,5 +1597,5 @@ npm run test:verbose       # Verbose output
 
 ---
 
-**Document Version:** 4.2
-**Last Updated:** July 9, 2026
+**Document Version:** 4.3
+**Last Updated:** October 12, 2026

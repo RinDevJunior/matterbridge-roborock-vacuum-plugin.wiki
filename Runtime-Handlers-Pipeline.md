@@ -18,7 +18,7 @@ Source: `src/runtimes/handlers/`
 | `serviceAreaHandler.ts`  | `handleServiceAreaUpdate`        | `ServiceAreaUpdateMessage`              |
 | `serviceAreaHandler.ts`  | `handleActiveMapChanged`         | `{ duid, mapId: number }`               |
 
-`deviceStateHandler.ts` also integrates `operationCompletionTracker.ts` (see below).
+`deviceStateHandler.ts` also integrates `operationCompletionTracker.ts` (see below). `serviceAreaHandler.ts` also calls `resetOperationSessionTimers()` from `operationCompletionTracker.ts` at run end, and its `handleServiceAreaUpdate` persists or clears the cleaning-run snapshot in a `finally` (V1 only, behind `enablePersistCleaningState`). See [Service Area Update](Service-Area-Update) for the progress lifecycle and persistence.
 
 ---
 

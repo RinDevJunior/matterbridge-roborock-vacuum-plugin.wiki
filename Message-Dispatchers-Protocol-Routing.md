@@ -67,6 +67,8 @@ interface AbstractMessageDispatcher {
   getRoomMapV2(duid, activeMap): Promise<void>;
   getSerialNumber(duid): Promise<string | undefined>;
   switchMap(duid, mapId): Promise<void>;
+  getConsumableStatus?(duid): Promise<ConsumableStatus | undefined>;
+  resetFilterConsumable?(duid): Promise<void>;
 }
 ```
 
@@ -98,6 +100,19 @@ Source: `src/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.ts`
 | `getHomeMap`         | `get_map_v1` (secure query)                                      |
 | `switchMap`          | `load_multi_map`                                                 |
 | `getCleanModeData`   | `get_custom_mode` + `get_water_box_custom_mode` + `get_mop_mode` |
+
+---
+
+### Consumable (Filter) Methods (optional)
+
+`AbstractMessageDispatcher` declares two optional methods. Callers check for them and skip dispatchers that do not implement them. Only `V10MessageDispatcher` implements them.
+
+| Method                         | V10 wire command                      | Notes                                                                                                                                 |
+| ------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `getConsumableStatus?(duid)`   | `get_consumable` / `filter_work_time` | Returns `ConsumableStatus` (`src/model/ConsumableStatus.ts`). Polled by `PollingService` for V1 devices when filter monitoring is on. |
+| `resetFilterConsumable?(duid)` | `reset_consumable`                    | Called from `commonCommands.ts`. `MessageRoutingService` resolves without error when the dispatcher lacks the method.                 |
+
+See [Polling & Real-Time Connection](Polling-Real-Time-Connection) for the polling side.
 
 ---
 

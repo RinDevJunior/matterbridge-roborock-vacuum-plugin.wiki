@@ -71,6 +71,21 @@ The registry is **feature-flag-driven** — no static model-string lookup is use
 
 ---
 
+## Advanced Feature Toggles (V1 only)
+
+Source: `src/platform/platformConfigManager.ts`, `src/types/roborockVacuumCleaner.ts`
+
+These toggles are read from `advancedFeature.settings` (see [Configuration Domain](Configuration-Domain)); both default to `false` and are ignored unless `enableAdvancedFeature = true`. Both are gated to V1-protocol devices only.
+
+| Flag                         | Getter                                        | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enableFilterMonitoring`     | `configManager.isFilterMonitoringEnabled`     | Adds `HepaFilterMonitoring` cluster. `supportsFilterMonitoring = isV1Device(...) && flag`. Condition % comes from `src/model/ConsumableStatus.ts` (`FILTER_RATED_LIFE_SEC` = 540000 s = 150 h; `% = round((540000 - filter_work_time) / 540000 * 100)`, clamped 0-100). Change indication: Warning at <= 15%, Critical at <= 5%. Reset command resets the Matter attribute and sends `reset_consumable` with `['filter_work_time']`. Handled by `consumableStateHandler`. |
+| `enablePersistCleaningState` | `configManager.isPersistCleaningStateEnabled` | Enables saving/restoring the running clean. Protocol gate is `isCleaningRunPersistenceSupported` in `src/share/cleaningRunSnapshot.ts` (V1 only). See [Startup & Initialization](Startup-Initialization).                                                                                                                                                                                                                                                                 |
+
+Open items: Q10 is excluded from filter monitoring because its `filter_work_time` unit semantics are unverified. Q7 has no filter data source.
+
+---
+
 ## Cross-Links
 
 - [Clean Mode Domain](Clean-Mode-Domain) — mode IDs, `CleanModeConfig` shape, mode resolution

@@ -198,6 +198,20 @@ Source: `src/roborockCommunication/routing/listeners/implementation/mapInfoListe
 
 ---
 
+## Q10 Status Fields in B01StatusListener
+
+Source: `src/roborockCommunication/routing/listeners/implementation/b01StatusListener.ts`
+
+The same B01 push path also carries room and progress fields, parsed by `B01StatusListener` (not the map parser):
+
+- `room_id_list`: first entry is used as `segment_id`. The last value is kept as a sticky `lastRoomId` across messages.
+- `clean_progress` (DPS 87): mapped to `cleaningProcess.clean_percent`.
+- Q10 non-canonical operation status codes live in `B01Q10OperationStatusCode` (`src/roborockCommunication/enums/b01Q10OperationStatusCode.ts`), not in `OperationStatusCode`.
+
+See [Polling & Real-Time Connection](Polling-Real-Time-Connection) for how these pushes feed updates.
+
+---
+
 ## Phase 2 (deferred)
 
 Not documented as complete. When implemented, expected scope:

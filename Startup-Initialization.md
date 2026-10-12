@@ -16,6 +16,7 @@ Source: `src/module.ts:110-148`
 - Initializes `NodePersist` storage at `<matterbridgePluginDirectory>/matterbridge-roborock-vacuum-plugin/persist`.
 - If `clearStorageOnStartup` is enabled in config → sets `startupCompleted = false` and returns early (the rest is deferred to `onConfigure`).
 - If `alwaysExecuteAuthentication` is true → clears all persisted auth data to force re-authentication.
+- If `enablePersistCleaningState` is on → creates `CleaningRunStateStore` (`platform.cleaningRunStateStore`). If off → `removeSavedCleaningRuns()` deletes every saved `cleaningRun:*` key (`src/module.ts`).
 
 ### 2. Config Validation
 
@@ -43,6 +44,7 @@ Calls `DeviceConfigurator.onConfigureDevice(roborockService)`:
    - If `vacuum.serialNumber` is missing, fetches it via MQTT using the `get_serial_number` RPC call.
    - `roborockService.setDeviceRooms(duid, homeData.rooms)` — caches cloud room names for mapper name resolution.
    - `roborockService.resolveInitialAreas(duid)` — **synchronous bootstrap** of map info + room data before the Matter endpoint is created (see [Room / Map Sync Flow](Room-Map-Sync-Flow) §1).
+   - Cleaning-run restore (V1 with flag on): loads the saved snapshot via `CleaningRunStateStore`. If it validates (3 h age, matching area fingerprint, known area IDs), the seed is passed as the optional 8th `RoborockVacuumCleaner` constructor argument and `AreaManagementService.markRestoredRunPending(duid)` is called. The first status update either confirms the run (`cleaning`) or discards it (`docked`/`idle`), via `consumeRestoredRunPending`.
    - Creates a `RoborockVacuumCleaner` Matterbridge endpoint with pre-resolved `supportedAreas` / `supportedMaps`, plus all supported clean modes, run modes, and routines.
    - Registers an `areasListener` on `AreaManagementService` — when supported maps/areas change, the callback pushes updated data to the Matter ServiceArea cluster.
    - Calls `configureBehavior(...)` to build a `BehaviorDeviceGeneric` with all command handlers wired to the device.
@@ -94,3 +96,5 @@ Source: `src/module.ts:203-225`
 5. Calls `roborockService.stopService()` — tears down the `ServiceContainer`: disconnects MQTT clients, disconnects local TCP clients, and clears in-memory maps.
 6. If `unregisterOnShutdown` is enabled in config → calls `unregisterAllDevices(UNREGISTER_DEVICES_DELAY_MS)` to remove all Matter endpoints from Matterbridge.
 7. Sets `startupCompleted = false`.
+
+No cleaning-run state is saved at shutdown, so the last status update before shutdown can be lost on restart.

@@ -60,17 +60,21 @@ Steps:
 
 Q10 sends individual DPS keys per property update:
 
-| DPS key | Field           | Conversion                        |
-| ------- | --------------- | --------------------------------- |
-| 121     | state           | direct `OperationStatusCode`      |
-| 122     | battery         | direct percentage                 |
-| 125     | charge_status   | direct                            |
-| 126     | error_code      | direct                            |
-| 123     | fan_power       | `wire + 100` → V1 range (101–108) |
-| 124     | water_box_mode  | `wire + 200` → V1 range (200–203) |
-| 133     | clean_area      | direct                            |
-| 134     | clean_time      | direct                            |
-| 135     | clean_task_type | direct                            |
+| DPS key                                         | Field                                                                          | Conversion                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| 121                                             | state                                                                          | direct `OperationStatusCode`                                        |
+| 122                                             | battery                                                                        | direct percentage                                                   |
+| 125                                             | charge_status                                                                  | direct                                                              |
+| 126                                             | error_code                                                                     | direct                                                              |
+| 123                                             | fan_power                                                                      | `wire + 100` → V1 range (101–108)                                   |
+| 124                                             | water_box_mode                                                                 | `wire + 200` → V1 range (200–203)                                   |
+| 133                                             | clean_area                                                                     | direct                                                              |
+| 134                                             | clean_time                                                                     | direct                                                              |
+| 135                                             | clean_task_type                                                                | direct                                                              |
+| 87                                              | clean_progress                                                                 | direct → `cleaningProcess.clean_percent` (feeds `estimatedEndTime`) |
+| clean_expand.room_id_list (in `common_request`) | first entry → `cleaningInfo.segment_id` (feeds `currentArea`, same path as V1) |
+
+Q10 state codes are passed through as raw wire values. Classification for ServiceArea happens downstream via `B01Q10OperationStatusCode` and `src/share/b01Q10StatusResolver.ts`.
 
 Each key is handled independently — a single message may contain only one changed field. State is accumulated (`lastState`, `lastBattery`, etc.) so composite messages like `BatteryMessage` always carry full context.
 
@@ -146,6 +150,7 @@ Field conversions:
 
 ### `ServiceAreaUpdate` → `handleServiceAreaUpdate`
 
+- Progress lifecycle (Pending reseed on run start, finalization on run end) and snapshot persistence are in [Service Area Update](Service-Area-Update).
 - See [Room / Map Sync Flow](Room-Map-Sync-Flow) §6.
 
 ### `ActiveMapChanged` → `handleActiveMapChanged`

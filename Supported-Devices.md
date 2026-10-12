@@ -108,7 +108,7 @@ Per [`docs/README_SUPPORTED.md`](../docs/README_SUPPORTED.md):
 | ------------- | ---------------------- | -------------------------------------------------------------------------------- |
 | Q10 S5 Plus   | `roborock.vacuum.ss07` | Partial — `Q10MessageDispatcher` has TODOs for map fetch and clean-mode readback |
 
-Q10 uses a different DPS command layout than Q7. Map binary parsing exists ([B01 Map Parsing](B01-Map-Parsing)) but several Q10 dispatcher methods are stubs.
+Q10 uses a different DPS command layout than Q7. Q10 non-canonical status codes are defined in `B01Q10OperationStatusCode`, separate from the canonical `OperationStatusCode` (see [B01 Map Parsing](B01-Map-Parsing)). Map binary parsing exists ([B01 Map Parsing](B01-Map-Parsing)) but several Q10 dispatcher methods are stubs.
 
 Requires **home API v3** for device list merge — see [Device Discovery & Filtering](Device-Discovery-Filtering).
 
