@@ -39,22 +39,23 @@ General plugin behavior settings.
 
 All fields in this section require `enableAdvancedFeature = true`.
 
-| Field                               | Default | Description                                                                                                                     |
-| ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `clearStorageOnStartup`             | `false` | Wipes all persisted data and re-registers devices from scratch on next start                                                    |
-| `showRoutinesAsRoom`                | `false` | Exposes Roborock scenes as `ServiceArea` rooms                                                                                  |
-| `includeDockStationStatus`          | `false` | Surfaces dock station hardware errors as Matter operational errors                                                              |
-| `includeVacuumErrorStatus`          | `false` | Surfaces vacuum hardware errors as Matter operational errors                                                                    |
-| `forceRunAtDefault`                 | `false` | Uses only base clean modes; ignores device-specific extra modes                                                                 |
-| `useVacationModeToSendVacuumToDock` | `false` | Adds the GoVacation mode (99) — sends vacuum to dock when selected                                                              |
-| `enableCleanModeMapping`            | `false` | Applies custom `cleanModeSettings` parameter overrides                                                                          |
-| `cleanModeSettings`                 | —       | Per-category clean parameter overrides (see below)                                                                              |
-| `overrideMatterConfiguration`       | `false` | Applies custom Matter identity (vendor/product info)                                                                            |
-| `matterOverrideSettings`            | —       | Custom Matter identity values (see below)                                                                                       |
-| `enableEmailNotification`           | `false` | Enables SMTP email alerts on device disconnection                                                                               |
-| `emailNotificationSettings`         | —       | SMTP configuration (see below)                                                                                                  |
-| `enableLiveMapUpdates`              | `false` | Uses live push map updates instead of polling                                                                                   |
-| `enableEstimatedEndTime`            | `false` | Publishes V1-only ETA via `ServiceArea.estimatedEndTime` and per-area progress (see [Service Area Update](Service-Area-Update)) |
+| Field                               | Default | Description                                                                                                                                                                                                          |
+| ----------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clearStorageOnStartup`             | `false` | Wipes all persisted data and re-registers devices from scratch on next start                                                                                                                                         |
+| `showRoutinesAsRoom`                | `false` | Exposes Roborock scenes as `ServiceArea` rooms                                                                                                                                                                       |
+| `includeDockStationStatus`          | `false` | Surfaces dock station hardware errors as Matter operational errors                                                                                                                                                   |
+| `includeVacuumErrorStatus`          | `false` | Surfaces vacuum hardware errors as Matter operational errors                                                                                                                                                         |
+| `forceRunAtDefault`                 | `false` | Uses only base clean modes; ignores device-specific extra modes                                                                                                                                                      |
+| `useVacationModeToSendVacuumToDock` | `false` | Adds the GoVacation mode (99) — sends vacuum to dock when selected                                                                                                                                                   |
+| `enableCleanModeMapping`            | `false` | Applies custom `cleanModeSettings` parameter overrides                                                                                                                                                               |
+| `cleanModeSettings`                 | —       | Per-category clean parameter overrides (see below)                                                                                                                                                                   |
+| `overrideMatterConfiguration`       | `false` | Applies custom Matter identity (vendor/product info)                                                                                                                                                                 |
+| `matterOverrideSettings`            | —       | Custom Matter identity values (see below)                                                                                                                                                                            |
+| `enableEmailNotification`           | `false` | Enables SMTP email alerts on device disconnection                                                                                                                                                                    |
+| `emailNotificationSettings`         | —       | SMTP configuration (see below)                                                                                                                                                                                       |
+| `enableLiveMapUpdates`              | `false` | Uses live push map updates instead of polling                                                                                                                                                                        |
+| `enableEstimatedEndTime`            | `false` | Publishes V1-only ETA via `ServiceArea.estimatedEndTime` and per-area progress (see [Service Area Update](Service-Area-Update))                                                                                      |
+| `enablePersistCleaningState`        | `false` | V1 only. Saves the running clean (rooms and per-room progress) and restores it after a restart while the robot is still cleaning; saved data is deleted when turned off and is also wiped by `clearStorageOnStartup` |
 
 ---
 
