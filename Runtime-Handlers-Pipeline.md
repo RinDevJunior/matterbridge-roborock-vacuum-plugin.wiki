@@ -87,6 +87,8 @@ async function handleDeviceStatusUpdate(
 
 Handlers write Matter cluster attributes via `robot.updateAttribute()` (writes + emits change events) or `robot.setAttribute()` (writes without events).
 
+**Rule: never `await` `updateAttribute` / `setStateOf` on the same endpoint inside a Matter command handler.** The command already holds that endpoint's transaction, so the awaited write waits on its own lock and the command never finishes. Inside the command, set `this.state.<attr>` directly. Outside it, use `updateAttribute` as usual. Fire-and-forget handlers must catch and log errors (see [Command Dispatch Flow](Command-Dispatch-Flow)).
+
 ---
 
 ## BurstPollingManager Integration

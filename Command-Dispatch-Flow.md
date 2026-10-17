@@ -100,7 +100,10 @@ public configureHandler(behaviorHandler: BehaviorFactoryResult): void {
 
   this.addCommandHandlerWithErrorHandling(CommandNames.CHANGE_TO_MODE, async ({ request }) => {
     const { newMode } = request as ModeBase.ChangeToModeRequest;
-    behaviorHandler.executeCommand(CommandNames.CHANGE_TO_MODE, newMode);
+    // Do NOT await: see "Fire-and-forget command handlers" below.
+    behaviorHandler.executeCommand(CommandNames.CHANGE_TO_MODE, newMode).catch((error: unknown) => {
+      this.log.error(`Change to mode command failed: ${error instanceof Error ? error.message : String(error)}`);
+    });
   });
 
   // ... PAUSE, RESUME, GO_HOME, STOP
@@ -119,6 +122,9 @@ Custom override for `ServiceArea.SelectAreas` command (inherits from `Matterbrid
 - **For empty area list:** populates with `resolveAllRoomsForActiveMap()`, then calls parent `selectAreas`.
 - **For non-empty area list:** calls `trySwitchMap()` first (if needed), then calls parent `selectAreas`.
 - Also handles `skipArea()` request validation and invokes `device.skipAreaHandler`.
+- Sets `this.state.progress` (and `currentArea` on skip) directly inside the handler. It never awaits `updateAttribute` on the ServiceArea endpoint here (see the rule below).
+
+**Fire-and-forget command handlers:** `pause`, `resume`, `goHome`, `stop`, `identify`, `selectAreas` and `changeToMode` in `src/types/roborockVacuumCleaner.ts` call `behaviorHandler.executeCommand(...)` without awaiting it. Each attaches `.catch(...)` that logs the error. `CHANGE_TO_MODE` must not be awaited: `resetProgressForNewRun` writes ServiceArea while the command transaction is open, so awaiting it deadlocks.
 
 **Source:** `src/behaviors/roborockServiceAreaServer.ts` (lines 12–84).
 

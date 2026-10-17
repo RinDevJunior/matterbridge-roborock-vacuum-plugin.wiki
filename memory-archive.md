@@ -2,6 +2,10 @@
 
 Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unless contradicted by newer code — consult when working on the matching area; not read at session start by any agent.
 
+## Common Pitfalls (archived)
+
+- `classifyIslands` (`legacyIslandDetection.ts`) size heuristic (Jul 27, fixed): was gated map-wide via `hasNoWallOrZoneData`; now evaluated per-island as last-resort fallback.
+
 ## Architecture Insights (archived)
 
 - `ProgressStruct.estimatedTime` (ServiceArea) spec: set once at Progress-entry creation, unlike `estimatedEndTime` which re-publishes every tick. No per-room historical duration data exists (confirmed Jul 2026); only the active area can get a non-null estimate.
@@ -156,3 +160,4 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 - (Pitfalls) B01/Q10 currentArea fix (Sep 20, 2026): `resolveAreaFromCleaningInfo`/`RoomIndexMap.getAreaId` (`serviceAreaHandler.ts:392-444`) has no V1-only gate — reused unmodified by having `B01StatusListener.tryHandleQ10Push` populate `ServiceAreaUpdateMessage.cleaningInfo.segment_id` from Q10's `common_request`(101)→`clean_expand`(91)→`room_id_list`, instead of always sending `undefined`. No changes needed to `serviceAreaHandler.ts`/`MessagePayloads.ts`.
 - (Module Notes) Q10 fix landed: `b01MapParser.ts.parseRoomsFromEncryptedBinary` routes `0x01 0x01`-prefixed payloads to new `b01Q10MapParser.ts`/`lz4BlockDecompressor.ts` (hand-rolled, zero-dep); Q7 AES+zlib pipeline untouched. `0x02 0x01` trace packets now route to `b01Q10TraceParser.ts` (`parseQ10TracePacket` → `B01MapInfo.currentPose` = last point; rooms/mapId/roomMatrix always empty/undefined) instead of falling through to the Q7 path — superseded a same-day minimal "recognize+skip, no parse" fallback that had landed on `dev` first.
 - (Module Notes) `0x02 0x01` confirmed = python-roborock `Q10TracePacket` (10-byte header + repeating i16be x/y pairs, robot_position=last point); NOT corroborated by ioBroker (different wire format, no `02 01` marker at all). Real-hardware repro: 598B during active cleaning vs 7076B full map. Live-validated on real Q10 S5+: real changing (x,y) coordinates, zero crashes across 8 invocations. `mapInfoListener.ts`/`roomMatrixResolver.ts` needed zero changes (already consume `currentPose` generically); area/room wiring stays out of scope.
+- (Test Patterns) ConnectionService UDP tests (Oct 12, 2026): `udpStub` (hoisted) needs `disconnect`; `disconnect.mockReset()` + `mockResolvedValue` in `beforeEach`. Sync-throw variant via `mockImplementationOnce`.

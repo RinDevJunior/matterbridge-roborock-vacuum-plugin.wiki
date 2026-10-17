@@ -162,6 +162,18 @@ A clean can stop and return to the dock when a Matter controller sends `goHome`.
 - The plugin computes filter condition from `filter_work_time` against a rated life of **540000 s (150 h)**. Other values in the Roborock app will not match.
 - Reads only apply to **V1** devices. Check the raw value with `npm run cli -- --command custom --duid <duid> --method get_consumable` (see [CLI Tool](CLI-Tool-Domain)).
 
+## Scheduled Apple Home Clean Does Not Start (selectAreas Hang)
+
+**Symptom:** an automation that sends `selectAreas` and then starts the clean does nothing on some days, usually after a finished clean. The log shows `Tx ... waiting on @...` after `selectAreas`, and no `selecting areas` or start line follows.
+
+**Cause:** the old `selectAreas` / `skipArea` path awaited `updateAttribute('progress')` inside the command transaction. That waits on the lock the command holds, so the command never returns. Every later `selectAreas` queues behind it.
+
+**Action:** restart Matterbridge to clear the stuck transaction. Confirm the fix is in your version (the release after 1.2.0-rc06, PR #184). Until then, the hang can return after the next finished clean.
+
+See [Runtime Handlers Pipeline](Runtime-Handlers-Pipeline) for the rule and [Service Area Update](Service-Area-Update) for progress handling.
+
+---
+
 ## Build / Test Failures After Pull
 
 ```sh

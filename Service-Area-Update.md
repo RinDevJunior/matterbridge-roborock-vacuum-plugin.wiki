@@ -50,7 +50,7 @@ Before the branches, the handler checks run transitions (see Run Lifecycle below
 - Progress is reseeded with Pending rows and written to the Matter `progress` attribute and the mirror immediately.
 - Seed source: `buildPendingProgressSeed()` uses the selected areas, or all rooms of the active map when none are selected (`resolveAllRoomsForActiveMap()`).
 - `RoborockVacuumCleaner.resetProgressForNewRun()` performs the same seed on Start. It is a no-op while already actively cleaning, so a resume from Paused keeps progress.
-- `RoborockServiceAreaServer.selectAreas` clears progress to `[]` before every new selection.
+- `RoborockServiceAreaServer.selectAreas` clears progress to `[]` before every new selection. It sets `this.state.progress` inside the command and does not await `updateAttribute` (see the rule in [Runtime Handlers Pipeline](Runtime-Handlers-Pipeline)).
 
 **Run end** (was actively cleaning → Docked/Charging or Idle):
 
@@ -59,7 +59,7 @@ Before the branches, the handler checks run transitions (see Run Lifecycle below
 
 **Idle** (Branch 1 path): `selectedAreas` is restored from the Roborock service. Progress is cleared unless it is already finalized (Completed/Skipped). `currentArea` and `estimatedEndTime` are set to `null`.
 
-**skipArea** (`RoborockServiceAreaServer.skipArea`): rejected unless the robot is Running or Paused, the area is in `selectedAreas`, and it is the room currently being cleaned (`currentArea`). Validation runs before the native skip. On success, `RoborockVacuumCleaner.finalizeSkipArea()` marks the room Skipped, advances `currentArea` to the next Pending room, and syncs the mirror.
+**skipArea** (`RoborockServiceAreaServer.skipArea`): rejected unless the robot is Running or Paused, the area is in `selectedAreas`, and it is the room currently being cleaned (`currentArea`). Validation runs before the native skip. On success, `RoborockVacuumCleaner.finalizeSkipArea()` marks the room Skipped and computes the next Pending room. It returns `{ updatedProgress, nextAreaId }` and writes only the service mirror. It does not write attributes. The handler then sets `this.state.progress` and `this.state.currentArea` from those values.
 
 ---
 
