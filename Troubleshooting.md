@@ -195,6 +195,10 @@ Common test failure: `resolveInitialAreas is not a function` — update mocks in
 
 Open issue: [GitHub Issues](https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/issues)
 
+### Which Controller Sent a Command
+
+Each Matter command logs at info level, e.g. `Pause command from fabric 2 "Home", peer node 0x..., session 0x...`. Use it to tell which controller (fabric label/index) and which peer node issued a command. A line reading `commissioning (PASE) session` means the command came during commissioning. Keys are never logged. Format source: [Command Dispatch Flow](Command-Dispatch-Flow#2a-bis-command-sender-logging).
+
 ---
 
 ## Diagnostic Flow (overview)

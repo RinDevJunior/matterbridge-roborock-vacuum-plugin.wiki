@@ -38,7 +38,8 @@ Source: `src/constants/timeouts.ts`
 | `MANUAL_RECONNECT_DELAY_MS`             | 30_000             | Manual reconnect if MQTT auto-reconnect stalls   |
 | `MESSAGE_TIMEOUT_MS`                    | 10_000             | Sync RPC / query timeout                         |
 | `RECONNECT_DELAY_MS`                    | 10_000             | Delay before reconnect attempt                   |
-| `KEEPALIVE_INTERVAL_MS`                 | 3_600_000 (1 h)    | MQTT keepalive ping interval                     |
+| `MQTT_FORCE_RECONNECT_INTERVAL_MS`      | 3_600_000 (1 h)    | Forced MQTT reconnect to avoid stale connections |
+| `AUTH_ERROR_BACKOFF_MS`                 | 3_600_000 (1 h)    | Backoff after repeated MQTT auth errors          |
 | `VERIFICATION_CODE_RATE_LIMIT_MS`       | 900_000 (15 min)   | Min gap between 2FA code requests                |
 | `DEFAULT_REFRESH_INTERVAL_SECONDS`      | 60                 | Default home-data poll interval                  |
 | `REFRESH_INTERVAL_BUFFER_MS`            | 100                | Jitter buffer on refresh timer                   |

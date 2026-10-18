@@ -64,8 +64,8 @@ The broker URL comes from `userData.rriot.r.m` returned by the Roborock auth API
 
 The MQTT library handles automatic reconnection on drops. Additionally:
 
-- A `setInterval` at `KEEPALIVE_INTERVAL_MS` (60 minutes) force-ends and reconnects the MQTT client to prevent silent stale connections.
-- If the broker returns 5 consecutive authentication errors (code 5), the client enters a 60-minute backoff before retrying.
+- A `setInterval` at `MQTT_FORCE_RECONNECT_INTERVAL_MS` (60 minutes) force-ends and reconnects the MQTT client to prevent silent stale connections.
+- If the broker returns 5 consecutive authentication errors (code 5), the client enters a backoff of `AUTH_ERROR_BACKOFF_MS` (60 minutes) before retrying. Both constants live in `src/constants/timeouts.ts`.
 
 ---
 

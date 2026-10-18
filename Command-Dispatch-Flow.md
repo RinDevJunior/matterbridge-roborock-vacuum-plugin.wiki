@@ -170,6 +170,22 @@ async executeCommand<Command extends keyof Commands>(
 
 **Source:** `src/behaviors/BehaviorDeviceGeneric.ts:41–48`.
 
+### 2a-bis. Command Sender Logging
+
+Every command registered through `addCommandHandlerWithErrorHandling` (`src/types/roborockVacuumCleaner.ts`) logs one info line before its handler runs:
+
+```
+<CommandName> command from <sender>
+```
+
+`<sender>` comes from `describeCommandSender(context.context)` in `src/share/matterCommandSender.ts`, built from the matter.js `ActionContext`:
+
+- Remote controller session: `fabric <index> "<label>", peer node 0x<id>, session 0x<id>` (label is sanitized and capped at 32 characters).
+- Commissioning (PASE) session, or fabric index 0: `commissioning (PASE) session` (no node or session id).
+- No remote session: `local (no remote session)`. Unreadable context: `unknown sender`.
+
+Only fabric index, label, peer node id and session id are read. Keys, challenges, payloads and transport addresses are never logged, and the helper never throws.
+
 ### 2b. Common Commands Registration
 
 `registerCommonCommands()` wires the standard command handlers into the behavior:

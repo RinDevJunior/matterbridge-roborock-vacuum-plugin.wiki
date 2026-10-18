@@ -99,7 +99,7 @@ Self-contained LZ4-block format decoder (no npm dependency). Implements the LZ4 
 - **Match offset** (LE u16) — back-reference offset in output buffer
 - **Match copy** — repeat bytes from output at offset (minimum match = 4 bytes)
 
-Validates bounds on every read; throws `Error` if input is truncated or malformed. No header/footer parsing — consumes the raw block payload, matching both python-roborock and ioBroker.roborock implementations.
+Validates bounds on every read; throws `Error` if input is truncated or malformed. Truncation is checked at every length-extension byte too: a truncated input throws `LZ4 block decompress failed: unexpected end of input` instead of returning a wrong buffer (the caller catches it). No header/footer parsing — consumes the raw block payload, matching both python-roborock and ioBroker.roborock implementations.
 
 ---
 

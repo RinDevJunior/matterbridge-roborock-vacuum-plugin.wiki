@@ -33,6 +33,12 @@ npm run cli -- --command status --duid <duid> [--local true] [--debug]
 npm run cli -- --command custom --duid <duid> --method get_consumable
 ```
 
+Or use the read-only `consumable` command, which prints every `get_consumable` field (time fields in hours, counters as times, unknown numeric fields as `(raw)`). Only the filter line shows a percentage:
+
+```sh
+npm run cli -- --command consumable --duid <duid>
+```
+
 The JSON includes `filter_work_time` in **seconds**. The plugin converts it to a percentage against a rated life of 540000 s (150 h). See [Troubleshooting](Troubleshooting#filter-life-percentage-does-not-match-the-roborock-app).
 
 ---
@@ -55,6 +61,7 @@ The JSON includes `filter_work_time` in **seconds**. The plugin converts it to a
 | `map-info`           | Lists available maps                                                                                                                                                                                                                     |
 | `legacy-map-info`    | V1 vacuums only: fetches live binary map (`get_map_v1`), decrypts the Protocol 301 push inner layer, resolves robot position to a room segment (enriched with room names from `get_multi_maps_list`), and prints position + segment list |
 | `b01-pose-info`      | Q10/B01 only (experimental): fetches B01 map binary, decodes `currentPose` and raw `roomMatrix` bytes from the RobotMap protobuf, prints pose + room list; room-from-pose resolution is a safe no-op until Phase 2                       |
+| `consumable`         | Read-only: prints all `get_consumable` fields (brushes, filter, sensors); filter shows % remaining against 150 h rated life                                                                                                              |
 | `clean-mode`         | Retrieves and displays the current clean mode settings                                                                                                                                                                                   |
 | `network-info`       | Returns device network information: IP address, MAC address, WiFi SSID                                                                                                                                                                   |
 | `scenes`             | Lists all Roborock scenes / routines configured for the device                                                                                                                                                                           |

@@ -6,14 +6,14 @@ The plugin uses **Vitest** on Node.js with TypeScript path resolution via Vite's
 
 ## Quick Commands
 
-| Command                       | Purpose                                                            |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `npm test`                    | Run full suite once                                                |
-| `npm run test:ci`             | JUnit report + compact failure summary (CI / agents)               |
-| `npm run test:coverage`       | V8 coverage with 75% thresholds                                    |
-| `npm run test:file -- <path>` | Single file                                                        |
-| `npm run test:affected`       | Tests for files changed vs HEAD (`scripts/run-affected-tests.mjs`) |
-| `npm run precommit:ci`        | Lint + type-check + format + tests (summary output)                |
+| Command                       | Purpose                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| `npm test`                    | Run full suite once                                                           |
+| `npm run test:ci`             | JUnit report + compact failure summary (CI / agents)                          |
+| `npm run test:coverage`       | V8 coverage with 99/99/97/99 thresholds (lines/statements/branches/functions) |
+| `npm run test:file -- <path>` | Single file                                                                   |
+| `npm run test:affected`       | Tests for files changed vs HEAD (`scripts/run-affected-tests.mjs`)            |
+| `npm run precommit:ci`        | Lint + type-check + format + tests (summary output)                           |
 
 Prefer `*:ci` scripts in automation — they write logs and print summaries instead of flooding context.
 
@@ -36,16 +36,16 @@ Source: `vite.config.ts`
 | Mock hygiene        | `clearMocks: true`, `restoreMocks: true`                                    |
 | Max workers         | 100                                                                         |
 | Coverage provider   | `v8`                                                                        |
-| Coverage thresholds | 75% statements / branches / functions / lines                               |
-| Coverage excludes   | `src/tests/**`, `**/*.test.ts`, `**/*.d.ts`                                 |
+| Coverage thresholds | lines 99 / statements 99 / branches 97 / functions 99                       |
+| Coverage excludes   | `src/tests/**`, `**/*.test.ts`, `**/*.d.ts`, `src/cli/**`                   |
 
 Path aliases follow `tsconfig.json` via Vite's native `resolve.tsconfigPaths`.
 
 ### Coverage Status (dev)
 
-- Codecov view (excludes `src/cli/**`, which Codecov ignores): **99.8% lines, 98.4% branches**.
-- Raw `test:coverage` run that includes the CLI: about **89.5% lines, 88.4% branches**, because `vite.config.ts` excludes CLI tests.
-- Thresholds stay at 75%.
+- Measured (`src/cli/**` excluded from both `vite.config.ts` and codecov): **99.76% lines, 99.70% statements, 98.41% branches, 99.74% functions**.
+- Thresholds: lines 99 / statements 99 / branches 97 / functions 99. The CLI is excluded from coverage, so the CLI tests do not affect the numbers.
+- Codecov (`codecov.yml`): project status `auto` target with a 1% threshold, patch status 90%, precision 2, round down.
 
 ---
 
@@ -164,8 +164,9 @@ Agent-friendly summaries:
 GitHub Actions (`.github/workflows/build.yml`):
 
 - Matrix: Node `24.x` and `25.x` on `ubuntu-latest`, `windows-latest`, `macos-latest`. Runs `npm run lint`, `npm run test`, `npm run build`.
-- `coverage.yml` (Node 24, Ubuntu) runs coverage and uploads to Codecov, which also enforces a patch-coverage check.
+- `coverage.yml` (Node 24, Ubuntu) runs coverage and uploads to Codecov, which also enforces a patch-coverage check (90%) and a project check (auto target, 1% threshold).
 - `engines.node` is `>=24 <25`.
+- `publish.yml`: publish jobs run only on the `release` event (rc → npm tag `dev`, public → tag `latest`). After a successful publish, `announce-release` runs `scripts/release-comment.mjs` to comment once on each PR merged since the previous release (release PRs skipped, idempotent `<!-- released:` marker). A manual `workflow_dispatch` runs the same script as a dry run that posts nothing.
 
 JUnit output: `test-report.junit.xml` (parsed by `scripts/parse-junit-failures.mjs`).
 

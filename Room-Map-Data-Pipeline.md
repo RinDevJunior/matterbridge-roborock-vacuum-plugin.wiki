@@ -65,6 +65,8 @@ Wraps `new MapInfo(dto)` — convenience factory used when a `MultipleMapDto` ne
 
 **`getSupportedAreas` helpers:**
 
+Room name resolution in `processValidData` (`getSupportedAreas.ts`): a room's own `iot_name` wins; otherwise the name of another room (never the room itself) whose `id` matches the room's `iot_name_id` or `id` is used; otherwise `Unknown Room N`. Before the fix, a nameless room could match itself and fall through to `Unknown Room N`.
+
 **6. `toSupportedMaps(mapInfo, enableMultipleMap?): ServiceArea.Map[]`**
 
 Builds the Matter map list. When `enableMultipleMap` is `false`, returns only the primary map (`maps[0]`).
