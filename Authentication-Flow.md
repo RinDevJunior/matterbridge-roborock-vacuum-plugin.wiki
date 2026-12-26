@@ -29,7 +29,7 @@ flowchart TD
     RateCheck -->|yes| WaitBanner[Log + toast:\n'wait Ns before requesting again'] --> ReturnUndef1([Return undefined\n— wait for user input])
     RateCheck -->|no| ReqCode[authGateway.requestVerificationCode\nvia api/v4/email/code/send]
     ReqCode --> RecordReq[VerificationCodeService.recordCodeRequest]
-    RecordReq --> Banner[Log + toast:\n'Enter the 6-digit code\nin verificationCode field']
+    RecordReq --> Banner[Log + toast:\n'Enter the 6-digit code\nand press VERIFY']
     Banner --> ReturnUndef2([Return undefined\n— wait for user input])
     ReqCode -->|error| AuthErr2([Throw error])
 
@@ -48,7 +48,7 @@ flowchart TD
 ## Key points
 
 - `AuthenticationCoordinator` is just a dispatcher — picks `PasswordAuthStrategy` or `TwoFactorAuthStrategy` from a `Map<'Password'|'VerificationCode', IAuthStrategy>`.
-- Both strategies extend `BaseAuthStrategy`, which always tries `tryAuthenticateWithCachedToken()` first (unless `alwaysExecuteAuthentication` config is set), via `UserDataRepository` (validates username+region) → `AuthenticationService.loginWithCachedToken` → `RoborockAuthGateway.refreshToken`.
+- Both strategies extend `BaseAuthStrategy`, which always tries `tryAuthenticateWithCachedToken()` first, via `UserDataRepository` (validates username+region) → `AuthenticationService.loginWithCachedToken` → `RoborockAuthGateway.refreshToken`.
 - **Password path**: cache miss → `loginWithPassword` (`api/v1/login`) → save token.
-- **2FA path**: cache miss → if no code yet, request one (rate-limited via `VerificationCodeService`, 15-min window) and return `undefined` so the user supplies the code via config; if code is present, `loginWithVerificationCode` (`api/v4/auth/email/login/code`) → save token + clear code-request state.
+- **2FA path**: cache miss → if no code yet, request one (rate-limited via `VerificationCodeService`, 15-min window) and return `undefined` so the user types the code and presses VERIFY (`AuthActionHandler`); if a code is present (including a legacy saved `verificationCode`), `loginWithVerificationCode` (`api/v4/auth/email/login/code`) → save token + clear code-request state.
 - All terminal calls funnel through `AuthenticationService`, which wraps `RoborockAuthGateway` → `RoborockAuthenticateApi`, mapping errors to `InvalidCredentialsError`, `TokenExpiredError`, `VerificationCodeExpiredError`, or generic `AuthenticationError`.

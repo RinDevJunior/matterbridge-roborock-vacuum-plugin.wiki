@@ -12,7 +12,7 @@ For issue reports, follow [`docs/README_REPORT_ISSUE.md`](../docs/README_REPORT_
 | -------------------------------------- | --------------------------------------------- |
 | Matterbridge **childbridge** mode      | Plugin does not load or devices do not appear |
 | Node **24.x** (`engines.node`)         | Install or runtime errors                     |
-| Matterbridge **≥ 3.10.13**             | API mismatch with `matterbridge` package      |
+| Matterbridge **≥ 3.11.8**              | API mismatch with `matterbridge` package      |
 | Valid Roborock account + home selected | No devices discovered                         |
 | Plugin built (`npm run build`)         | Stale or missing `dist/` behavior             |
 
@@ -40,13 +40,13 @@ Status code reference: [`docs/status.md`](../docs/status.md) and [Status Update 
 
 ## No Devices Appear in Apple Home
 
-| Cause                     | Log hint                    | Fix                                          |
-| ------------------------- | --------------------------- | -------------------------------------------- |
-| Whitelist excludes device | `not in whiteList`          | Add DUID to `whiteList` or clear it          |
-| Unsupported model prefix  | `not a supported model`     | Model must be `roborock.vacuum.*`            |
-| Server mode off           | Only first vacuum used      | Set `enableServerMode: true` for multi-robot |
-| Auth failure              | `AUTH_ERROR` / token errors | Re-login via Matterbridge config             |
-| Wrong home ID             | Empty device list           | Select correct home in plugin config         |
+| Cause                     | Log hint                    | Fix                                                |
+| ------------------------- | --------------------------- | -------------------------------------------------- |
+| Whitelist excludes device | `not in whiteList`          | Pick the vacuum with + in `whiteList`, or clear it |
+| Unsupported model prefix  | `not a supported model`     | Model must be `roborock.vacuum.*`                  |
+| Server mode off           | Only first vacuum used      | Set `enableServerMode: true` for multi-robot       |
+| Auth failure              | `AUTH_ERROR` / token errors | Press RE-LOGIN in plugin settings, then restart    |
+| Wrong home ID             | Empty device list           | Select correct home in plugin config               |
 
 See [Device Discovery & Filtering](Device-Discovery-Filtering) and [Authentication Flow](Authentication-Flow).
 

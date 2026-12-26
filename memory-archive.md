@@ -58,6 +58,10 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 - Shared state-update helper pattern (`applyResolvedStateUpdates`, `deviceStateHandler.ts:22-49`): extract identical Promise.all/snapshot/completion blocks into a private async helper; callers keep their own state resolution and return values.
 - `AreaManagementService.supportedRoutines` (routine-as-room, `mapId=999`) is structurally separate from `supportedAreas` — "all rooms of active map" logic from `getSupportedAreas` excludes routines automatically.
 - `homeInFo.activeMapId` alone is unreliable for active-map inference (stays -1 for V10/V1). Fallback order used in `SELECT_AREAS` empty-list handling: Matter `selectedAreas` mapId → `activeMapId` (if not -1) → first `supportedAreas` mapId.
+- `progress` reset-on-new-clean (Jul 13, 2026): triggers are `selectAreas` and `handleServiceAreaUpdate`'s Idle branch (direct `[]` clear). NOT `RoborockService.startClean` — its `HandlerContext` never carries `robot`/`device`.
+- Dock→Matter mapping (Jul 2026): default bundle Items 1+2+3+4 in `DockStationStatus.ts` only; Item 3 vs 5 mutually exclusive (full dss vs dustBag-only); codes 32/33/35 as `DockErrorCode` enum; dss priority clearWater→dirty→dustBag→cleanFluid→filter→updown.
+- `progress` reset (Jul 14, 2026), 3rd trigger: `handleServiceAreaUpdate` compares stored-vs-current "actively cleaning" classification (Docked/Stopped/Error = not cleaning), not raw `CLEANING_STATES` (false positives on `ReturningDock` detours). Flag lives in `AreaManagementService`.
+- Vacuum→Matter mapping (Jul 2026): bundle ideas 2–6 in `VacuumStatus.ts`; export `VACUUM_ERROR_TO_MATTER`; unknown non-zero → `UnableToCompleteOperation`; add `VacuumErrorCode.AutoEmptyDockFanError=33`; 8 semantic refinements per spike answer.md.
 
 ## Common Pitfalls (archived)
 
@@ -162,3 +166,41 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 - (Module Notes) `0x02 0x01` confirmed = python-roborock `Q10TracePacket` (10-byte header + repeating i16be x/y pairs, robot_position=last point); NOT corroborated by ioBroker (different wire format, no `02 01` marker at all). Real-hardware repro: 598B during active cleaning vs 7076B full map. Live-validated on real Q10 S5+: real changing (x,y) coordinates, zero crashes across 8 invocations. `mapInfoListener.ts`/`roomMatrixResolver.ts` needed zero changes (already consume `currentPose` generically); area/room wiring stays out of scope.
 - (Test Patterns) ConnectionService UDP tests (Oct 12, 2026): `udpStub` (hoisted) needs `disconnect`; `disconnect.mockReset()` + `mockResolvedValue` in `beforeEach`. Sync-throw variant via `mockImplementationOnce`.
 - (Test Patterns) **V1 room-detection debounce tests (AreaManagementService.setV1ResolvedSegment/getV1ResolvedSegment, Aug 3, 2026):** debounce requires 2 consecutive matching calls to confirm; test matrix: (1) single call → undefined, (2) two same → published, (3) two-matching + one-outlier → still first value, (4) outlier + two-matching-new → new value published, (5) all-different → never published, (6) clearAll() resets pending+confirmed, (7) per-duid isolation. Existing TTL tests must call setV1ResolvedSegment twice before time assertions.
+
+## Common Pitfalls (archived, moved from memory.md Oct 18)
+
+- Fire-and-forget handlers (Oct 16): `behaviorHandler.executeCommand(...).catch(...)` throws on `vi.fn()` mocks (returns undefined) — use `vi.fn().mockResolvedValue(undefined)`.
+- `DockStationStatus.isUpdownWaterReady` (bits 0-1) is parsed but EXCLUDED from `hasError()`/`getMatterOperationalError()` (Jul 22, 2026): reads Error as steady idle state on real hardware, unlike the 5 other dss fields.
+
+## Test Patterns (archived, moved from memory.md Oct 18)
+
+- **LegacyMapParser tests:** `buildWallBlock`/`buildZoneBlock` (8B/16B stride; truncated drops partial). Containment tier (Jul 28): containment beats closer centroid; 2+ or 0 matches → nearest-center; exact pixel wins; namedRooms lookup. Y-flip `pyRel = height - 1 - (pyAbs - top)`. Islands: 4-connectivity BFS, wall tol ±3px, per-island 30% heuristic.
+- **scripts/ tests (Oct 11, 2026):** run real `.mjs` via child process; PATH = fake `git`/`codegraph`/`npx` bin dir (+ `/bin/cat` symlink) for POSIX-only `describe.skipIf(win32)`. Pure helpers via `node --input-type=module -e` harness.
+- **B01StatusListener nested-DPS tests (Sep 20, 2026):** `extractQ10RoomId` malformed guards (non-object `common_request`, missing `clean_expand`, empty/non-array `room_id_list`) never throw → undefined. Sticky `lastRoomId` reused when absent. `onServiceAreaUpdate` gate: any of cleanArea/cleanTime/cleanTaskType/roomId/cleanProgress defined.
+- **ModeResolver.resolveFallback category-aware tests:** import `vacuumOnlyModeConfigs`/`mopOnlyModeConfigs`/`vacuumAndMopModeConfigs` + `baseCleanModeConfigs`; Max/Balanced/Quiet with non-canonical water/route → same-category mode; test vacuum-off/mop-off, unknown suction → Default; exact-triple still wins.
+- **handleErrorOccurred tests (9 branches):** includeVacuumErrorStatus off; vacuum error; Running+no-error; not-Running+no-vacuum+dock-disabled (clear, the bug fix); dock status error/no-error; dockErrorCode active/NoError; both-undefined. Use `buildOperationalError()`; mock `robot.getAttribute` for operationalState.
+- **`*:ci` guard:** `ciScripts.test.ts` enforces single `node scripts/<x>.mjs` values; new `:ci` scripts must follow it.
+
+## Decisions Made (archived, moved from memory.md Dec 25)
+
+- `extra_time`→`estimatedEndTime` removed (Jul 2026); opt-in `enableEstimatedEndTime` (default off) + `clean_time`/`clean_percent` linear ETA in `src/share/estimatedEndTime.ts`. Sep 20: Q10 reads DP 87 (`b01StatusListener.ts` `tryHandleQ10Push`) so flag works for Q10; Q7 stays `null`.
+
+## Test Patterns (archived, moved from memory.md Dec 25)
+
+- **Enum name-lookup tests (Oct 18, 2026):** `MopWaterFlow[name]`/`MopRoute[name]` reverse lookup covered in `enums/enums.test.ts`; config-name cases in `cleanModeUtils.test.ts` "name lookup" block.
+
+## Common Pitfalls (archived, moved from memory.md Dec 25)
+
+- Valley flag (Oct 18): `decodeFeatureSet` sets `is_supported_valley_electricity` for BOTH a187 and a306 strings — use featureSet `'0'` for the "no valley" case.
+
+## Known Patterns (archived, moved from memory.md Dec 25)
+
+- **Commit messages:** `<type>: <short summary>` + optional why-body, no scope (see `.claude/templates/commit-message.md`). Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `style`, `perf`. Imperative mood; no `Co-Authored-By`.
+
+## Test Patterns (archived, moved from memory.md Dec 25)
+
+- **LZ4/getSupportedAreas regression (Oct 18, 2026):** truncated LZ4 cases go in `it.each` (`[0xf0]`, `[0x1f,0x41,0x01,0x00]`); nameless-room cases use `result.roomIndexMap.areaInfo.get(i)`.
+
+## Test Patterns (archived, moved from memory.md Dec 25)
+
+- **Water-slide codes (Oct 18, 2026):** `waterSlide.ts` normalizes 221-250 by position; 225/235/245 map to 201-203 in `ModeResolver.resolve` before lookup. Raw setting still goes to `customCheckFn`.

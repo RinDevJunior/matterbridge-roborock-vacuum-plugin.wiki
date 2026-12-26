@@ -54,6 +54,7 @@ Source: `src/platform/platformConfigManager.ts:239-244`
 
 - If `whiteList.length > 0` → only devices whose `duid` is in the array pass.
 - If `whiteList` is empty → all devices pass.
+- The `whiteList` picker (+ button) lists the supported vacuums found at discovery. Discovery registers them as selectable (`setSelectDevice`, `deviceDiscovery.ts`), so the list fills after the first successful login and restart.
 
 There is no blacklist. To exclude specific devices, omit them from the `whiteList` (and list only the devices you want).
 

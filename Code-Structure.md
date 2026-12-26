@@ -98,7 +98,13 @@ src/module.ts (RoborockMatterbridgePlatform)
 │   ├── deviceRegistry.ts         # Stores registered devices and robots
 │   ├── platformState.ts          # Tracks platform and startup state
 │   ├── deviceDiscovery.ts        # Authentication, API calls, device filtering
-│   └── deviceConfigurator.ts     # Device setup, room mapping, Matterbridge registration
+│   ├── deviceConfigurator.ts     # Device setup, room mapping, Matterbridge registration
+│   ├── authActionHandler.ts      # SEND CODE / VERIFY buttons
+│   ├── emailActionHandler.ts     # SEND TEST EMAIL button
+│   ├── maintenanceActionHandler.ts # RE-LOGIN / CLEAR STORAGE buttons
+│   ├── legacySwitchMigration.ts  # One-time migration of retired switches
+│   ├── settingsNormalizer.ts     # Clamps out-of-range saved settings
+│   └── sessionIdStore.ts         # Persisted session ID
 │
 ├── platformRunner.ts             # Orchestrates device updates and message routing (~80 LOC, dispatcher only)
 │   └── uses: runtimes/
@@ -365,7 +371,13 @@ src/
 │   ├── platformState.ts         # State management
 │   ├── deviceRegistry.ts        # Device/robot registry
 │   ├── deviceDiscovery.ts       # Authentication, API calls, device filtering
-│   └── deviceConfigurator.ts    # Device setup, room mapping, registration
+│   ├── deviceConfigurator.ts    # Device setup, room mapping, registration
+│   ├── authActionHandler.ts     # SEND CODE / VERIFY buttons
+│   ├── emailActionHandler.ts    # SEND TEST EMAIL button
+│   ├── maintenanceActionHandler.ts # RE-LOGIN / CLEAR STORAGE buttons
+│   ├── legacySwitchMigration.ts # One-time migration of retired switches
+│   ├── settingsNormalizer.ts    # Clamps out-of-range saved settings
+│   └── sessionIdStore.ts        # Persisted session ID
 │
 ├── core/                        # Core domain layer
 │   ├── ServiceContainer.ts      # Port adapter DI container

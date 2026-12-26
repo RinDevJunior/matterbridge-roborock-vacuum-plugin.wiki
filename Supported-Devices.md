@@ -50,36 +50,37 @@ Source: `src/roborockCommunication/models/deviceModel.ts`
 
 Canonical model strings registered in code:
 
-| Enum key         | Model string           |
-| ---------------- | ---------------------- |
-| `Q5`             | `roborock.vacuum.a34`  |
-| `Q5_PRO`         | `roborock.vacuum.a72`  |
-| `S5`             | `roborock.vacuum.s5`   |
-| `S5_MAX`         | `roborock.vacuum.s5e`  |
-| `S6`             | `roborock.vacuum.s6`   |
-| `S6_MAXV`        | `roborock.vacuum.a10`  |
-| `S6_PURE`        | `roborock.vacuum.a08`  |
-| `Q7`             | `roborock.vacuum.a40`  |
-| `Q7_PLUS`        | `roborock.vacuum.axx`  |
-| `Q7_MAX`         | `roborock.vacuum.a38`  |
-| `S7`             | `roborock.vacuum.a15`  |
-| `S7_MAXV`        | `roborock.vacuum.a27`  |
-| `S7_MAXV_ULTRA`  | `roborock.vacuum.a65`  |
-| `S7_PRO_ULTRA`   | `roborock.vacuum.a62`  |
-| `Q8_MAX`         | `roborock.vacuum.a73`  |
-| `Q_REVO`         | `roborock.vacuum.a75`  |
-| `S8`             | `roborock.vacuum.a51`  |
-| `S8_PRO_ULTRA`   | `roborock.vacuum.a70`  |
-| `S8_MAXV_ULTRA`  | `roborock.vacuum.a97`  |
-| `QREVO_MASTER`   | `roborock.vacuum.a117` |
-| `QREVO_CURV`     | `roborock.vacuum.a135` |
-| `QREVO_S`        | `roborock.vacuum.a104` |
-| `QREVO_PRO`      | `roborock.vacuum.a101` |
-| `QREVO_MAXV`     | `roborock.vacuum.a87`  |
-| `QREVO_EDGE_5V1` | `roborock.vacuum.a187` |
-| `QREVO_EDGE_5AE` | `roborock.vacuum.xxxx` |
-| `QREVO_PLUS`     | `roborock.vacuum.a123` |
-| `Q10_S5_PLUS`    | `roborock.vacuum.ss07` |
+| Enum key                | Model string           |
+| ----------------------- | ---------------------- |
+| `Q5`                    | `roborock.vacuum.a34`  |
+| `Q5_PRO`                | `roborock.vacuum.a72`  |
+| `S5`                    | `roborock.vacuum.s5`   |
+| `S5_MAX`                | `roborock.vacuum.s5e`  |
+| `S6`                    | `roborock.vacuum.s6`   |
+| `S6_MAXV`               | `roborock.vacuum.a10`  |
+| `S6_PURE`               | `roborock.vacuum.a08`  |
+| `Q7`                    | `roborock.vacuum.a40`  |
+| `Q7_PLUS`               | `roborock.vacuum.axx`  |
+| `Q7_MAX`                | `roborock.vacuum.a38`  |
+| `S7`                    | `roborock.vacuum.a15`  |
+| `S7_MAXV`               | `roborock.vacuum.a27`  |
+| `S7_MAXV_ULTRA`         | `roborock.vacuum.a65`  |
+| `S7_PRO_ULTRA`          | `roborock.vacuum.a62`  |
+| `Q8_MAX`                | `roborock.vacuum.a73`  |
+| `Q_REVO`                | `roborock.vacuum.a75`  |
+| `S8`                    | `roborock.vacuum.a51`  |
+| `S8_PRO_ULTRA`          | `roborock.vacuum.a70`  |
+| `S8_MAXV_ULTRA`         | `roborock.vacuum.a97`  |
+| `QREVO_MASTER`          | `roborock.vacuum.a117` |
+| `QREVO_CURV`            | `roborock.vacuum.a135` |
+| `QREVO_S`               | `roborock.vacuum.a104` |
+| `QREVO_PRO`             | `roborock.vacuum.a101` |
+| `QREVO_MAXV`            | `roborock.vacuum.a87`  |
+| `QREVO_EDGE_5V1`        | `roborock.vacuum.a187` |
+| `QREVO_EDGE_5AE`        | `roborock.vacuum.xxxx` |
+| `QREVO_PLUS`            | `roborock.vacuum.a123` |
+| `Q10_S5_PLUS`           | `roborock.vacuum.ss07` |
+| `Q8_MAX_PRO_PLUS_GEN_2` | `roborock.vacuum.ss09` |
 
 Models not in the enum may still work if they use a supported `pv` + suffix combination.
 
@@ -104,9 +105,10 @@ Per [`docs/README_SUPPORTED.md`](../docs/README_SUPPORTED.md):
 
 ### Q10 series (`ss*` suffix, B01 protocol)
 
-| Model example | String                 | Status                                                                           |
-| ------------- | ---------------------- | -------------------------------------------------------------------------------- |
-| Q10 S5 Plus   | `roborock.vacuum.ss07` | Partial — `Q10MessageDispatcher` has TODOs for map fetch and clean-mode readback |
+| Model example         | String                 | Status                                                                           |
+| --------------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| Q10 S5 Plus           | `roborock.vacuum.ss07` | Partial — `Q10MessageDispatcher` has TODOs for map fetch and clean-mode readback |
+| Q8 Max Pro Plus Gen 2 | `roborock.vacuum.ss09` | Untested — routed to Q10 by the `ss*` suffix; not validated on real hardware     |
 
 Q10 uses a different DPS command layout than Q7. Q10 non-canonical status codes are defined in `B01Q10OperationStatusCode`, separate from the canonical `OperationStatusCode` (see [B01 Map Parsing](B01-Map-Parsing)). Map binary parsing exists ([B01 Map Parsing](B01-Map-Parsing)) but several Q10 dispatcher methods are stubs.
 

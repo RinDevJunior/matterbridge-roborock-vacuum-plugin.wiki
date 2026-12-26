@@ -12,6 +12,8 @@ When enabled, the plugin sends emails via [nodemailer](https://nodemailer.com/) 
 
 A **startup test email** is sent during `onConfigure()` when notifications are enabled, to verify SMTP settings before any real event occurs.
 
+The **SEND TEST EMAIL** button sends one test with the values on the form (no save needed). `PlatformConfigManager.smtpPairingWarning` warns when port and TLS do not match (587 with TLS on, or 465 with TLS off).
+
 ---
 
 ## Configuration

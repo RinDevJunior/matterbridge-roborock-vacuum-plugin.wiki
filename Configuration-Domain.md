@@ -12,28 +12,32 @@ Source: `src/model/RoborockPluginPlatformConfig.ts`
 
 Controls how the plugin authenticates with the Roborock cloud.
 
-| Field                  | Type                               | Description                                                             |
-| ---------------------- | ---------------------------------- | ----------------------------------------------------------------------- |
-| `username`             | `string`                           | Roborock account email address (required)                               |
-| `region`               | `"US" \| "EU" \| "CN" \| "RU"`     | Account region — determines the base API URL                            |
-| `forceAuthentication`  | `boolean`                          | If true, clears saved auth tokens and re-authenticates on every startup |
-| `authenticationMethod` | `"VerificationCode" \| "Password"` | Which credential flow to use                                            |
-| `verificationCode`     | `string`                           | 2FA code (used when `authenticationMethod = VerificationCode`)          |
-| `password`             | `string`                           | Account password (used when `authenticationMethod = Password`)          |
+| Field                  | Type                               | Description                                                                      |
+| ---------------------- | ---------------------------------- | -------------------------------------------------------------------------------- |
+| `username`             | `string`                           | Roborock account email address (required)                                        |
+| `region`               | `"US" \| "EU" \| "CN" \| "RU"`     | Account region — determines the base API URL                                     |
+| `forceAuthentication`  | —                                  | Removed. Read once at startup for migration (see below); not shown in the UI     |
+| `reLogin`              | `boolean`                          | RE-LOGIN button: deletes the saved login; restart Matterbridge to log in again   |
+| `sendVerificationCode` | `boolean`                          | SEND CODE button: emails a 6-digit login code (one request per 15 minutes)       |
+| `verifyCode`           | `boolean`                          | VERIFY button: logs in with the typed code and saves settings                    |
+| `authenticationMethod` | `"VerificationCode" \| "Password"` | Which credential flow to use                                                     |
+| `verificationCode`     | `string`                           | Legacy. Removed from the UI; a saved value is still read. Use SEND CODE / VERIFY |
+| `password`             | `string`                           | Account password (used when `authenticationMethod = Password`)                   |
 
 ### `pluginConfiguration`
 
 General plugin behavior settings.
 
-| Field                   | Type       | Default | Description                                                              |
-| ----------------------- | ---------- | ------- | ------------------------------------------------------------------------ |
-| `whiteList`             | `string[]` | `[]`    | List of device DUIDs to allow; empty = allow all                         |
-| `enableServerMode`      | `boolean`  | `false` | If true, registers all filtered devices; if false, only the first vacuum |
-| `enableMultipleMap`     | `boolean`  | —       | Enables multi-map support                                                |
-| `sanitizeSensitiveLogs` | `boolean`  | —       | Redacts auth tokens and keys from log output                             |
-| `refreshInterval`       | `number`   | `60`    | Cloud polling interval in seconds                                        |
-| `debug`                 | `boolean`  | `false` | Enables verbose debug logging                                            |
-| `unregisterOnShutdown`  | `boolean`  | `false` | If true, removes all Matter endpoints from Matterbridge on shutdown      |
+| Field                   | Type       | Default | Description                                                                          |
+| ----------------------- | ---------- | ------- | ------------------------------------------------------------------------------------ |
+| `whiteList`             | `string[]` | `[]`    | DUIDs of the vacuums to allow, picked with the + button in the UI; empty = allow all |
+| `enableServerMode`      | `boolean`  | `false` | If true, registers all filtered devices; if false, only the first vacuum             |
+| `enableMultipleMap`     | `boolean`  | —       | Enables multi-map support                                                            |
+| `sanitizeSensitiveLogs` | `boolean`  | —       | Redacts auth tokens and keys from log output                                         |
+| `refreshInterval`       | `number`   | `60`    | Cloud polling interval in seconds (minimum 30; lower values are raised to 30)        |
+| `debug`                 | `boolean`  | `false` | Enables verbose debug logging                                                        |
+| `unregisterOnShutdown`  | `boolean`  | `false` | If true, removes all Matter endpoints from Matterbridge on shutdown                  |
+| `clearStorage`          | `boolean`  | `false` | CLEAR STORAGE button: deletes plugin storage and devices; restart afterwards         |
 
 ### `advancedFeature.settings`
 
@@ -41,7 +45,7 @@ All fields in this section require `enableAdvancedFeature = true`.
 
 | Field                               | Default | Description                                                                                                                                                                                                                                                                  |
 | ----------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clearStorageOnStartup`             | `false` | Wipes all persisted data and re-registers devices from scratch on next start                                                                                                                                                                                                 |
+| `clearStorageOnStartup`             | —       | Removed. Read once at startup for migration to CLEAR STORAGE (see below)                                                                                                                                                                                                     |
 | `showRoutinesAsRoom`                | `false` | Exposes Roborock scenes as `ServiceArea` rooms                                                                                                                                                                                                                               |
 | `includeDockStationStatus`          | `false` | Surfaces dock station hardware errors as Matter operational errors                                                                                                                                                                                                           |
 | `includeVacuumErrorStatus`          | `false` | Surfaces vacuum hardware errors as Matter operational errors                                                                                                                                                                                                                 |
@@ -105,14 +109,15 @@ vacmop:
 
 ## EmailNotificationSettings
 
-| Field          | Default | Description                                         |
-| -------------- | ------- | --------------------------------------------------- |
-| `smtpHost`     | —       | SMTP server hostname                                |
-| `smtpPort`     | `587`   | SMTP port number                                    |
-| `smtpSecure`   | `false` | `true` = TLS on connect; `false` = STARTTLS upgrade |
-| `smtpUser`     | —       | SMTP authentication username                        |
-| `smtpPassword` | —       | SMTP authentication password                        |
-| `recipient`    | —       | Destination email address for notifications         |
+| Field           | Default | Description                                                                                                |
+| --------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `smtpHost`      | —       | SMTP server hostname                                                                                       |
+| `smtpPort`      | `587`   | SMTP port number                                                                                           |
+| `smtpSecure`    | `false` | `true` = TLS on connect (port 465 only); `false` = STARTTLS upgrade (port 587). A mismatch shows a warning |
+| `smtpUser`      | —       | SMTP authentication username                                                                               |
+| `smtpPassword`  | —       | SMTP authentication password                                                                               |
+| `recipient`     | —       | Destination email address for notifications                                                                |
+| `sendTestEmail` | —       | SEND TEST EMAIL button: sends one test with the values on the form (no save needed)                        |
 
 ---
 
@@ -138,23 +143,19 @@ The config object is cast (not validated at runtime) in `src/module.ts:31`. Ther
 
 This file drives the Matterbridge web UI configuration form. Key features:
 
-- Uses JSON Schema `if/then` conditions to show `verificationCode` or `password` fields depending on the selected `authenticationMethod`.
+- Uses JSON Schema `if/then` conditions to show the `password` field or the SEND CODE / VERIFY buttons depending on the selected `authenticationMethod`.
 - Advanced feature settings are nested under a conditional that only appears when `enableAdvancedFeature = true`.
 - Field descriptions and titles match the UI labels seen in the Matterbridge configuration panel.
 
 ---
 
-## `clearStorageOnStartup` Behavior
+## Legacy Switches and Migration
 
-When `clearStorageOnStartup` is set to `true`:
+`forceAuthentication` and `advancedFeature.settings.clearStorageOnStartup` are retired. `migrateLegacySwitches()` (`src/platform/legacySwitchMigration.ts`) runs once in `onConfigure()`:
 
-1. `onStart()` detects the flag, sets `startupCompleted = false`, and returns early.
-2. `onConfigure()` then:
-   - Clears all persisted NodePersist storage (session ID, auth tokens, cached data).
-   - Unregisters all Matterbridge Matter endpoints (with a delay).
-   - Shows a toast: "restart required".
-   - Writes `clearStorageOnStartup = false` back to the config via `onConfigChanged`.
-   - Returns early — no background tasks are started.
-3. The user must restart Matterbridge. On the next start, the plugin performs full fresh discovery from scratch.
+1. Removes the key from the config and saves it.
+2. `forceAuthentication: true` → clears the saved login once (same as RE-LOGIN).
+3. `clearStorageOnStartup: true` with advanced features on → clears plugin storage and unregisters devices once (same as CLEAR STORAGE), then returns early. Restart Matterbridge afterwards.
+4. `clearStorageOnStartup: true` with advanced features off → only logs that the setting was ignored.
 
-This is the recommended recovery path when devices fail to appear correctly or after significant account changes.
+Use the RE-LOGIN and CLEAR STORAGE buttons (`src/platform/maintenanceActionHandler.ts`) from then on. Both show a toast and request a restart.
