@@ -149,13 +149,25 @@ This file drives the Matterbridge web UI configuration form. Key features:
 
 ---
 
-## Legacy Switches and Migration
+## Config Migrations
 
-`forceAuthentication` and `advancedFeature.settings.clearStorageOnStartup` are retired. `migrateLegacySwitches()` (`src/platform/legacySwitchMigration.ts`) runs once in `onConfigure()`:
+Source: `src/platform/configMigration.ts`
 
-1. Removes the key from the config and saves it.
-2. `forceAuthentication: true` → clears the saved login once (same as RE-LOGIN).
-3. `clearStorageOnStartup: true` with advanced features on → clears plugin storage and unregisters devices once (same as CLEAR STORAGE), then returns early. Restart Matterbridge afterwards.
-4. `clearStorageOnStartup: true` with advanced features off → only logs that the setting was ignored.
+`configVersion` is a hidden, read-only integer that records the last migration applied (missing means 0). `initializePlugin()` (`src/module.ts`) calls `runConfigMigrations()` before the platform is created. It runs only the steps newer than the saved version, then sets `configVersion` to the latest. A higher saved version is left as is.
+
+Rules for a new step:
+
+- Append it to `CONFIG_MIGRATIONS`. Never reorder or remove a released step.
+- Make it safe to run again: a stale settings page can drop `configVersion`.
+- Give a new property no `default` in the schema, or saving the settings page could fill it before the step runs.
+- To move a setting, use `moveSettings([['old.path', 'new.path']])`. It copies the value only if the new path is empty, and keeps the old value unless the move is marked `'secret'`. No settings are moved yet.
+
+### Step 1: Legacy Switches
+
+`forceAuthentication` and `advancedFeature.settings.clearStorageOnStartup` are retired. `migrateLegacySwitches()` (`src/platform/legacySwitchMigration.ts`) removes both keys and reports what to do once. `onStart()` saves the changed config and acts on the result:
+
+- `forceAuthentication: true` → clears the saved login (same as RE-LOGIN).
+- `clearStorageOnStartup: true` with advanced features on → `onStart()` returns early, then `onConfigure()` clears plugin storage and unregisters devices (same as CLEAR STORAGE). Restart Matterbridge afterwards.
+- `clearStorageOnStartup: true` with advanced features off → only logs that the setting was ignored.
 
 Use the RE-LOGIN and CLEAR STORAGE buttons (`src/platform/maintenanceActionHandler.ts`) from then on. Both show a toast and request a restart.

@@ -2,7 +2,7 @@
 
 Plugin integrating Roborock vacuum cleaners into the Matter ecosystem via Matterbridge. Enables control through Apple Home and other Matter-compatible apps.
 
-**Current release candidate:** 1.2.0-rc06 · **Minimum Matterbridge:** 3.11.8 · **Node.js:** >=24 <25
+**Current release candidate:** 1.2.0-rc10 · **Minimum Matterbridge:** 3.11.8 · **Node.js:** 22 (>=22.13), 24 or 26
 
 ---
 

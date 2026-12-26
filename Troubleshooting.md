@@ -8,13 +8,13 @@ For issue reports, follow [`docs/README_REPORT_ISSUE.md`](../docs/README_REPORT_
 
 ## Prerequisites Checklist
 
-| Requirement                            | Symptom if wrong                              |
-| -------------------------------------- | --------------------------------------------- |
-| Matterbridge **childbridge** mode      | Plugin does not load or devices do not appear |
-| Node **24.x** (`engines.node`)         | Install or runtime errors                     |
-| Matterbridge **≥ 3.11.8**              | API mismatch with `matterbridge` package      |
-| Valid Roborock account + home selected | No devices discovered                         |
-| Plugin built (`npm run build`)         | Stale or missing `dist/` behavior             |
+| Requirement                                | Symptom if wrong                              |
+| ------------------------------------------ | --------------------------------------------- |
+| Matterbridge **childbridge** mode          | Plugin does not load or devices do not appear |
+| Node **22.13+, 24 or 26** (`engines.node`) | Install or runtime errors                     |
+| Matterbridge **≥ 3.11.8**                  | API mismatch with `matterbridge` package      |
+| Valid Roborock account + home selected     | No devices discovered                         |
+| Plugin built (`npm run build`)             | Stale or missing `dist/` behavior             |
 
 After `npm install`, run `npm run build:local` if the plugin fails to register.
 

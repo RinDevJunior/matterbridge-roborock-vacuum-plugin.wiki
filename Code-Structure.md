@@ -1,6 +1,6 @@
 # Matterbridge Roborock Vacuum Plugin - Code Structure
 
-**Version:** 1.2.0-rc06
+**Version:** 1.2.0-rc10
 **Last Updated:** October 12, 2026
 **Test Coverage:** about 280 test files (Vitest)
 
@@ -102,7 +102,8 @@ src/module.ts (RoborockMatterbridgePlatform)
 │   ├── authActionHandler.ts      # SEND CODE / VERIFY buttons
 │   ├── emailActionHandler.ts     # SEND TEST EMAIL button
 │   ├── maintenanceActionHandler.ts # RE-LOGIN / CLEAR STORAGE buttons
-│   ├── legacySwitchMigration.ts  # One-time migration of retired switches
+│   ├── configMigration.ts        # Versioned config migrations (configVersion)
+│   ├── legacySwitchMigration.ts  # Migration step 1: retired switches
 │   ├── settingsNormalizer.ts     # Clamps out-of-range saved settings
 │   └── sessionIdStore.ts         # Persisted session ID
 │
@@ -375,7 +376,8 @@ src/
 │   ├── authActionHandler.ts     # SEND CODE / VERIFY buttons
 │   ├── emailActionHandler.ts    # SEND TEST EMAIL button
 │   ├── maintenanceActionHandler.ts # RE-LOGIN / CLEAR STORAGE buttons
-│   ├── legacySwitchMigration.ts # One-time migration of retired switches
+│   ├── configMigration.ts       # Versioned config migrations (configVersion)
+│   ├── legacySwitchMigration.ts # Migration step 1: retired switches
 │   ├── settingsNormalizer.ts    # Clamps out-of-range saved settings
 │   └── sessionIdStore.ts        # Persisted session ID
 │
@@ -742,7 +744,7 @@ persist: LocalStorage; // Data persistence
 **Key Methods:**
 
 - `onStart()` - Initialize storage, validate config, discover devices, configure devices
-- `onConfigure()` - Set up periodic polling interval, handle clearStorageOnStartup
+- `onConfigure()` - Set up periodic polling interval; clear storage once if the retired `clearStorageOnStartup` was on
 - `onShutdown()` - Clean up intervals, stop services, optionally unregister devices
 
 ### 2. **PlatformRunner** ([platformRunner.ts](../src/platformRunner.ts))

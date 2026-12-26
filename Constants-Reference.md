@@ -158,11 +158,11 @@ Documented in [Roborock Protocol & Wire Format](Roborock-Protocol-Wire-Format) a
 
 ## Plugin Metadata (package.json)
 
-| Field                  | Current value | Notes                                                                                                                     |
-| ---------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `version`              | `1.2.0-rc06`  | Release candidate; bumped by release-manager                                                                              |
-| `engines.matterbridge` | `^3.11.8`     | Required Matterbridge version (minimum 3.11.8; also in the `precondition` script `matterbridge@3.11.8`, not a dependency) |
-| `engines.node`         | `>=24 <25`    | Node 24.x only                                                                                                            |
+| Field                  | Current value                                                   | Notes                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `version`              | `1.2.0-rc10`                                                    | Release candidate; bumped by release-manager                                                                              |
+| `engines.matterbridge` | `^3.11.8`                                                       | Required Matterbridge version (minimum 3.11.8; also in the `precondition` script `matterbridge@3.11.8`, not a dependency) |
+| `engines.node`         | `>=22.13.0 <23.0.0 \|\| >=24.0.0 <25.0.0 \|\| >=26.0.0 <27.0.0` | Node 22 (22.13 or later), 24 or 26                                                                                        |
 
 ---
 
