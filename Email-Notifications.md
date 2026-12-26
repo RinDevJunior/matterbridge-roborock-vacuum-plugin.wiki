@@ -10,9 +10,7 @@ Opt-in SMTP email alerts for device connection events. Configured under **Advanc
 
 When enabled, the plugin sends emails via [nodemailer](https://nodemailer.com/) for connection lifecycle events on both **local TCP** and **MQTT** clients.
 
-A **startup test email** is sent during `onConfigure()` when notifications are enabled, to verify SMTP settings before any real event occurs.
-
-The **SEND TEST EMAIL** button sends one test with the values on the form (no save needed). `PlatformConfigManager.smtpPairingWarning` warns when port and TLS do not match (587 with TLS on, or 465 with TLS off).
+No test email is sent at startup. The **SEND TEST EMAIL** button sends one test with the values on the form (no save needed). `PlatformConfigManager.smtpPairingWarning` warns when port and TLS do not match (587 with TLS on, or 465 with TLS off).
 
 ---
 
@@ -68,7 +66,8 @@ Source: `src/services/connectionService.ts`
 1. `getEmailService()` lazily creates one `EmailNotificationService` when `isEmailNotificationEnabled` is true.
 2. After each local client is set up → `new DisconnectNotificationListener(emailService, logger, 'Local')`.
 3. After MQTT client is created → `new DisconnectNotificationListener(emailService, logger, 'MQTT')`.
-4. `sendTestEmailNotification()` delegates to `emailService.sendTestEmail()`.
+
+The SEND TEST EMAIL button does not use this service: `EmailActionHandler` (`src/platform/emailActionHandler.ts`) creates its own `EmailNotificationService` from the values on the form.
 
 ---
 
@@ -76,5 +75,5 @@ Source: `src/services/connectionService.ts`
 
 - [Configuration Domain](Configuration-Domain) — full config schema
 - [MQTT & Local Communication](MQTT-Local-Communication) — connection lifecycle
-- [Startup & Initialization](Startup-Initialization) — startup test email in `onConfigure`
+- [Startup & Initialization](Startup-Initialization) — lifecycle hooks
 - [Error Handling & Reporting](Error-Handling-Reporting) — vacuum error reporting (separate from connection emails)

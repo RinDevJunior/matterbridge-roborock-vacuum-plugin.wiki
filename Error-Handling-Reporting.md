@@ -118,7 +118,7 @@ The plugin optionally sends email alerts for **connection lifecycle events** whe
 
 - **Transport**: [nodemailer](https://nodemailer.com/) with SMTP.
 - **Triggers**: `DisconnectNotificationListener` on MQTT and local TCP clients (see [Email Notifications](Email-Notifications) for the full event table).
-- **Startup test**: if email notifications are enabled, a test email is sent during `onConfigure` to verify SMTP connectivity.
+- **Test email**: sent only by the SEND TEST EMAIL button in the plugin settings, not at startup.
 
 | Config Key     | Default | Description                            |
 | -------------- | ------- | -------------------------------------- |

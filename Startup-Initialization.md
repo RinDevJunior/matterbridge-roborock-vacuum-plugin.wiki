@@ -6,16 +6,17 @@ This page documents the three lifecycle hooks in `src/module.ts` that control pl
 
 ## `onStart()` Sequence
 
-Source: `src/module.ts:110-148`
+Source: `src/module.ts:147-197`
 
-`onStart()` is the primary initialization entry point. It runs once when Matterbridge loads the plugin. The sequence is:
+`onStart()` is the primary initialization entry point. It runs once when Matterbridge loads the plugin. Config migrations have already run by then, in `initializePlugin()`. The sequence is:
 
 ### 1. Preconditions
 
 - Awaits `this.ready` and `this.clearSelect()` — Matterbridge lifecycle helpers that confirm the platform is ready to accept registrations.
 - Initializes `NodePersist` storage at `<matterbridgePluginDirectory>/matterbridge-roborock-vacuum-plugin/persist`.
-- If `clearStorageOnStartup` is enabled in config → sets `startupCompleted = false` and returns early (the rest is deferred to `onConfigure`).
-- If `alwaysExecuteAuthentication` is true → clears all persisted auth data to force re-authentication.
+- If a config migration changed the config → saves it.
+- If the migration found the retired `clearStorageOnStartup` switch on (with advanced features on) → returns early; `onConfigure` clears the storage.
+- If the migration found the retired `forceAuthentication` switch on → clears persist storage once, so the plugin logs in again.
 - If `enablePersistCleaningState` is on → creates `CleaningRunStateStore` (`platform.cleaningRunStateStore`). If off → `removeSavedCleaningRuns()` deletes every saved `cleaningRun:*` key (`src/module.ts`).
 
 ### 2. Config Validation
@@ -63,29 +64,26 @@ Sets `startupCompleted = true`. Subsequent calls to `onConfigure` use this flag 
 
 ## `onConfigure()` Sequence
 
-Source: `src/module.ts:150-201`
+Source: `src/module.ts:218-246`
 
 `onConfigure()` is called by Matterbridge after all devices have been registered. It sets up ongoing background tasks.
 
 1. Calls `super.onConfigure()`.
-2. **Storage-clear path**: if `clearStorageOnStartup` is enabled:
+2. **One-time storage clear**: only if the config migration found the retired `clearStorageOnStartup` switch on (see [Configuration Domain](Configuration-Domain)). Runs the CLEAR STORAGE action:
    - Clears persist storage.
    - Unregisters all Matterbridge devices (with a delay to allow graceful teardown).
-   - Sends a toast notification: "restart required".
-   - Writes `clearStorageOnStartup = false` back to config via `onConfigChanged`.
-   - Returns early — no polling or watchdog is started.
-3. If startup did not complete (`startupCompleted = false`) → returns without starting background tasks.
+   - Shows a toast and requests a Matterbridge restart.
+3. If startup did not complete (`startupCompleted = false`, which includes the storage clear above) → returns without starting background tasks.
 4. Calculates `intervalMs = (refreshInterval ?? 60) * 1000 + 100` for the cloud-polling interval.
 5. Starts a `setInterval` that calls `platformRunner.requestHomeData()` on each tick.
 6. Calls `platformRunner.startWatchdog()` — logs a warning for any robot that has not received an update for more than 5 minutes.
 7. Shows a snackbar: "Roborock Vacuum Plugin is ready".
-8. If email notifications are enabled in config → sends a test email to verify SMTP connectivity.
 
 ---
 
 ## `onShutdown()` Sequence
 
-Source: `src/module.ts:203-225`
+Source: `src/module.ts:248-273`
 
 `onShutdown()` is called when Matterbridge is stopping or the plugin is being unloaded.
 
