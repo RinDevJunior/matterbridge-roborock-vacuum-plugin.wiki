@@ -27,7 +27,7 @@ DeviceConfigurator.configureDevice
                                     AreaManagementService
                                     applySupportedAreasResult / setSupportedAreas
                                               │
-                                    areasListener callback
+                                    areas listener callback
                                               │
                                     ServiceArea cluster attributes updated
 ```
@@ -51,7 +51,7 @@ During per-device configuration (before `RoborockVacuumCleaner` is constructed):
 
 After all devices are configured (`onConfigureDevice` post-config loop):
 
-1. Registers an `areasListener` on `AreaManagementService` per device — fires whenever areas/maps change and pushes `supportedMaps`, `supportedAreas` to the Matter `ServiceArea` cluster.
+1. Calls `registerAreasListener()` per device (stored by `AreaManagementService`) — fires whenever areas/maps change and pushes `supportedMaps`, `supportedAreas` to the Matter `ServiceArea` cluster.
 2. Starts a periodic refresh timer (`startPeriodicAreaRefresh`) — defaults to every 5 minutes, re-triggers `getMapInfo`.
 
 ---
@@ -128,12 +128,12 @@ RoomMap + MapInfo
               ├─ setSupportedMaps
               ├─ mergeSupportedAreasByMap (when enableMultipleMap + mergeMapId)
               │     or setSupportedAreaIndexMap + setSupportedAreas (full replace)
-              └─ areasListener callback
+              └─ areas listener callback
 ```
 
 `applySupportedAreasResult` is the unified publish path for live push updates. When `enableMultipleMap` is on and a `mergeMapId` is provided, `mergeSupportedAreasByMap` keeps areas from other maps and re-indexes `areaId`s after appending the incoming map's rooms.
 
-`setSupportedAreas` triggers the `areasListener` registered in step 1, which pushes:
+`setSupportedAreas` triggers the areas listener registered in step 1, which pushes:
 
 - `supportedMaps` to Matter `ServiceArea`
 - `supportedAreas` to Matter `ServiceArea`

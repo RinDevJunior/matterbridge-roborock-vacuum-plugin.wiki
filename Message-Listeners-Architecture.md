@@ -185,8 +185,8 @@ Consumed by:
 
 ## Cross-Links
 
-- [Status Update Flow](../docs/status-update-flow.md) §1–2 — V1/B01 listener → handler chain
-- [Room / Map Sync Flow](../docs/room-map-sync-flow.md) §3 — push listener registration in `ConnectionService`
+- [Status Update Flow](Status-Update-Flow) §1–2 — V1/B01 listener → handler chain
+- [Room / Map Sync Flow](Room-Map-Sync-Flow) §3 — push listener registration in `ConnectionService`
 - [Runtime Handlers Pipeline](Runtime-Handlers-Pipeline) — downstream of listener dispatch
 - [Message Dispatchers & Protocol Routing](Message-Dispatchers-Protocol-Routing) — upstream protocol selection
 - [MQTT & Local Communication](MQTT-Local-Communication) — `AbstractClient` that hosts broadcasters

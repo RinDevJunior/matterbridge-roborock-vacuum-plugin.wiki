@@ -41,7 +41,7 @@ The constructor immediately calls `getSupportedCleanModes`, `getOperationalState
 
 ### 3. Register the Areas Listener
 
-An `areasListener` callback is registered on `AreaManagementService`. When the plugin receives updated map or room data (e.g. after a room rename), the callback pushes new `supportedMaps` and `supportedAreas` values to the Matter `ServiceArea` cluster on this endpoint. Routines (when `showRoutinesAsRoom` is enabled) are appended from `getSupportedRoutines` cache with pseudo-map `ROUTINE_MAP_ID` (999).
+An areas listener callback is registered with `registerAreasListener()` (stored by `AreaManagementService`). When the plugin receives updated map or room data (e.g. after a room rename), the callback pushes new `supportedMaps` and `supportedAreas` values to the Matter `ServiceArea` cluster on this endpoint. Routines (when `showRoutinesAsRoom` is enabled) are appended from `getSupportedRoutines` cache with pseudo-map `ROUTINE_MAP_ID` (999).
 
 ### 4. Configure Behavior
 
@@ -58,10 +58,9 @@ An `areasListener` callback is registered on `AreaManagementService`. When the p
 1. Sets version metadata on the endpoint.
 2. Applies `MatterOverrideSettings` if `overrideMatterConfiguration` is enabled in config (vendor name, vendor ID, product name, product ID).
 3. Creates an `Identify` cluster with 5-second duration and `AudibleBeep` effect type.
-4. Adds the `bridgedNode` device type if not already present.
-5. Creates a `BridgedDeviceBasicInformation` cluster with serial number and vendor info.
-6. Calls `platform.registerDevice(rvc)` — registers the endpoint with the Matterbridge platform.
-7. Calls `registry.registerRobot(rvc)` — stores the robot in the internal `DeviceRegistry` keyed by `duid`.
+4. Creates a `BridgedDeviceBasicInformation` cluster with serial number and vendor info.
+5. Calls `platform.registerDevice(rvc)` — registers the endpoint with the Matterbridge platform, which adds the `bridgedNode` device type if it is missing.
+6. Calls `registry.registerRobot(rvc)` — stores the robot in the internal `DeviceRegistry` keyed by `duid`.
 
 ---
 

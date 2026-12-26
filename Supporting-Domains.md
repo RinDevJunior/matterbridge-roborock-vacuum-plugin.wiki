@@ -94,15 +94,15 @@ Source: `src/services/areaManagementService.ts`
 
 **Initialization**: created by `ServiceContainer`, injected into `ConnectionService` and `MapInfoListener`.
 
-| Method                                    | Description                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------- |
-| `setSupportedAreas(duid, areas)`          | Writes room list to Matter `ServiceArea` cluster (via `areasListener` callback) |
-| `setSupportedMaps(duid, maps)`            | Writes map list to `ServiceArea` cluster                                        |
-| `getMapInfo(duid)`                        | Fetches and caches current map info; returns `MapInfo \| undefined`             |
-| `getRoomMap(duid, activeMap)`             | Fetches raw room mapping; returns `RawRoomMappingData \| undefined`             |
-| `startPeriodicRefresh(duid, intervalMs?)` | Starts 5-minute (default) refresh interval for room/map data                    |
-| `stopPeriodicRefresh(duid)`               | Clears the refresh interval                                                     |
-| `clearAll()`                              | Wipes all in-memory area data and stops all refresh timers                      |
+| Method                                    | Description                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `setSupportedAreas(duid, areas)`          | Writes room list to Matter `ServiceArea` cluster (via areas listener callback) |
+| `setSupportedMaps(duid, maps)`            | Writes map list to `ServiceArea` cluster                                       |
+| `getMapInfo(duid)`                        | Fetches and caches current map info; returns `MapInfo \| undefined`            |
+| `getRoomMap(duid, activeMap)`             | Fetches raw room mapping; returns `RawRoomMappingData \| undefined`            |
+| `startPeriodicRefresh(duid, intervalMs?)` | Starts 5-minute (default) refresh interval for room/map data                   |
+| `stopPeriodicRefresh(duid)`               | Clears the refresh interval                                                    |
+| `clearAll()`                              | Wipes all in-memory area data and stops all refresh timers                     |
 
 **Callback registration**: `registerAreasListener(duid, callback)` registers a callback fired on every `setSupportedAreas` call. This callback writes the updated room and map lists to the Matter `ServiceArea` cluster attributes.
 

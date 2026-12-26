@@ -102,6 +102,6 @@ Scenes are fetched from the cloud at discovery time and stored in `device.scenes
 
 - **Default**: `false`
 - When `false`: routines are not included in the `ServiceArea` cluster; only physical rooms are exposed.
-- When `true`: routines are included in `supportedAreaAndRoutines` and the `areasListener` callback pushes them to the `ServiceArea` cluster alongside rooms.
+- When `true`: routines are included in `supportedAreaAndRoutines` and the areas listener callback pushes them to the `ServiceArea` cluster alongside rooms.
 
 This flag is gated behind `enableAdvancedFeature`. Enable it when you want to trigger Roborock routines directly from Apple Home or another Matter controller.

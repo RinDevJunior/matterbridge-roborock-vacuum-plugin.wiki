@@ -181,7 +181,7 @@ Normalization rules (applied in order):
 
 1. **`rr_*` token** — strips `rr_` prefix, replaces underscores with spaces, applies title case → `"rr_bedroom"` → `"Bedroom"`.
 2. **`roomTypeId` lookup** — if the raw name matches a known firmware type key, substitutes the human-readable label.
-3. **`roomN` pattern** — if the raw name is a bare numeric ID like `"room5"`, converts to `"Room 5"`.
+3. **`room<N>` pattern** — if the raw name is a bare numeric ID like `"room5"`, converts to `"Room5"`.
 4. **Pass-through** — names that match none of the above are returned unchanged (already user-friendly Q7 protobuf names typically fall here).
 
 The function never throws and never returns an empty string; the original value is the final fallback.

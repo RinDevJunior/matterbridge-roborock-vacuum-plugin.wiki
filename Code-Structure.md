@@ -65,16 +65,14 @@ This plugin integrates Roborock vacuum cleaners into the Matter ecosystem via Ma
 └─────────────────────────────────────────┘
 ```
 
-### 2. **Hexagonal Architecture (Ports & Adapters)**
+### 2. **Adapter for Cloud Authentication**
 
-- **Ports:** Interfaces in `core/ports/` (IDeviceGateway, IAuthGateway)
-- **Adapters:** Implementations in `roborockCommunication/adapters/`
-- Clear separation between domain logic and infrastructure
+- `roborockCommunication/adapters/RoborockAuthGateway` wraps the authentication REST API
+- Authentication services depend on the gateway, not on the API client directly
 
 ### 3. **Dependency Injection**
 
 - `services/ServiceContainer` manages service lifecycle
-- `core/ServiceContainer` manages port adapters
 - Services are lazy-loaded singletons
 - Facilitates testing and modularity
 
@@ -134,25 +132,21 @@ src/module.ts (RoborockMatterbridgePlatform)
 │   └── clientManager.ts          # Manages MQTT client instances
 │
 ├── core/ (Core Domain Layer)
-│   ├── ServiceContainer.ts       # Port adapter DI container
 │   ├── application/              # Application layer
 │   │   └── models/               # Application models (MapInfo, MapRoom, RoomMap, etc.)
-│   ├── domain/                   # Domain layer
-│   │   ├── entities/             # Domain entities (Device, Home, Room)
-│   │   └── value-objects/        # Value objects (DeviceId, CleanMode)
-│   └── ports/                    # Port interfaces
-│       ├── IDeviceGateway.ts
-│       └── IAuthGateway.ts
+│   └── domain/                   # Domain layer
+│       ├── entities/             # Domain entities (Device, Home, Room)
+│       └── value-objects/        # Value objects (DeviceId, CleanMode)
 │
 ├── services/roborockService.ts (Facade)
 │   └── Uses: services/serviceContainer.ts
-│        └── Uses: core/ServiceContainer.ts
-│            ├── IAuthGateway → roborockCommunication/adapters/RoborockAuthGateway
-│            │      └── roborockCommunication/api/authClient.ts (RoborockAuthenticateApi)
-│            └── IDeviceGateway → roborockCommunication/adapters/RoborockDeviceGateway
-│                   └── roborockCommunication/routing/clientRouter.ts (ClientRouter)
-│                        ├── roborockCommunication/mqtt/mqttClient.ts (MQTTClient)
-│                        └── roborockCommunication/local/localClient.ts (LocalNetworkClient)
+│        ├── roborockCommunication/adapters/RoborockAuthGateway
+│        │      └── roborockCommunication/api/authClient.ts (RoborockAuthenticateApi)
+│        ├── roborockCommunication/api/iotClient.ts (RoborockIoTApi)
+│        └── services/connectionService.ts
+│               └── roborockCommunication/routing/clientRouter.ts (ClientRouter)
+│                    ├── roborockCommunication/mqtt/mqttClient.ts (MQTTClient)
+│                    └── roborockCommunication/local/localClient.ts (LocalNetworkClient)
 │
 ├── behaviors/ (Behavior Layer)
 │   ├── BehaviorDeviceGeneric.ts
@@ -163,7 +157,7 @@ src/module.ts (RoborockMatterbridgePlatform)
 │       └── b01/                  # Protocol-specific behaviors
 │
 └── roborockCommunication/ (Communication Layer)
-    ├── adapters/                # Port adapter implementations
+    ├── adapters/                # API adapters
     ├── api/                     # REST API clients
     ├── enums/                   # Enumerations
     ├── helper/                  # Helper utilities
@@ -189,7 +183,7 @@ src/module.ts (RoborockMatterbridgePlatform)
 - `src/module.ts` is the entry point and wires up the platform, service, and core layers.
 - The `platform/` directory encapsulates platform-specific logic and state.
 - The `services/` directory provides business logic and orchestrates communication between platform, core, and communication layers.
-- The `core/` directory defines domain models and port interfaces, with adapters implemented in `roborockCommunication/adapters/`.
+- The `core/` directory defines domain and application models.
 - The `roborockService.ts` acts as a facade, exposing a unified API to the rest of the platform.
 - The `roborockCommunication/` directory contains all communication logic, including MQTT, local, and protocol-specific code.
 
@@ -228,25 +222,19 @@ src/module.ts (RoborockMatterbridgePlatform)
 │  │ Authentication       │    │ DeviceManagement     │                  │
 │  │ Service              │    │ Service              │                  │
 │  ├──────────────────────┤    ├──────────────────────┤                  │
-│  │• authenticate2FA()   │    │• listDevices()       │                  │
-│  │• authenticatePass()  │    │• getHomeData()       │                  │
-│  │• requestCode()       │    │• stopService()       │                  │
-│  └──────┬───────────────┘    └───────┬──────────────┘                  │
-│         │                            │                                 │
+│  │• loginWithPassword() │    │• listDevices()       │                  │
+│  │• loginWithCached     │    │• getHomeDataFor      │                  │
+│  │  Token()             │    │  Updating()          │                  │
+│  │• loginWith           │    │• stopService()       │                  │
+│  │  VerificationCode()  │    └───────┬──────────────┘                  │
+│  └──────┬───────────────┘            │                                 │
 │         │                            ▼                                 │
 │         │                    ┌─────────────────────────────┐           │
-│         │                    │  core/ServiceContainer      │           │
-│         │                    │  (Port Adapter DI)          │           │
-│         │                    ├─────────────────────────────┤           │
-│         │                    │ IDeviceGateway →            │           │
-│         │                    │   RoborockDeviceGateway     │           │
-│         │                    │     └→ ClientRouter         │           │
+│         │                    │ api/authClient.ts           │           │
+│         │                    │ api/iotClient.ts            │           │
 │         │                    └─────────────────────────────┘           │
-│         │                                                              │
 │         ▼                                                              │
 │  ┌────────────────────────────────┐                                    │
-│  │ core/ports/IAuthGateway        │                                    │
-│  │        ↓                       │                                    │
 │  │ adapters/RoborockAuthGateway   │                                    │
 │  │        ↓                       │                                    │
 │  │ api/authClient.ts              │                                    │
@@ -265,7 +253,7 @@ src/module.ts (RoborockMatterbridgePlatform)
 │  │ Connection           │    │ Polling              │                  │
 │  │ Service              │    │ Service              │                  │
 │  ├──────────────────────┤    ├──────────────────────┤                  │
-│  │• initMessageClient() │◄───│• activateNotify()    │                  │
+│  │• initMessageClient() │◄───│• requestStatusOnce() │                  │
 │  │• initLocal()         │    │• stopPolling()       │                  │
 │  │• setNotify()         │    └──────────────────────┘                  │
 │  └──────┬───────────────┘                                              │
@@ -335,9 +323,9 @@ src/module.ts (RoborockMatterbridgePlatform)
 │  ┌──────────────────────────────────────────────────────────────────┐  │
 │  │                     api/ (REST API Layer)                        │  │
 │  │  • authClient.ts (RoborockAuthenticateApi)                       │  │
-│  │    - sendEmailCode(), loginWithCode(), loginWithPassword()       │  │
+│  │    - requestCodeV4(), loginWithCodeV4(), loginWithPassword()     │  │
 │  │  • iotClient.ts (RoborockIoTApi)                                 │  │
-│  │    - getHomeData(), getDeviceList(), getScenes()                 │  │
+│  │    - getHome(), getHomeWithProducts(), getScenes()               │  │
 │  └──────────────────────────────────────────────────────────────────┘  │
 │                                                                         │
 │  ┌──────────────────────────────────────────────────────────────────┐  │
@@ -382,7 +370,6 @@ src/
 │   └── sessionIdStore.ts        # Persisted session ID
 │
 ├── core/                        # Core domain layer
-│   ├── ServiceContainer.ts      # Port adapter DI container
 │   ├── application/             # Application layer
 │   │   └── models/
 │   │       ├── MapInfo.ts
@@ -391,17 +378,14 @@ src/
 │   │       ├── RoomMap.ts
 │   │       ├── RoomMapping.ts
 │   │       └── index.ts
-│   ├── domain/                  # Domain layer
-│   │   ├── entities/
-│   │   │   ├── Device.ts
-│   │   │   ├── Home.ts
-│   │   │   └── Room.ts
-│   │   └── value-objects/
-│   │       ├── DeviceId.ts
-│   │       └── CleanMode.ts
-│   └── ports/                   # Port interfaces
-│       ├── IDeviceGateway.ts
-│       └── IAuthGateway.ts
+│   └── domain/                  # Domain layer
+│       ├── entities/
+│       │   ├── Device.ts
+│       │   ├── Home.ts
+│       │   └── Room.ts
+│       └── value-objects/
+│           ├── DeviceId.ts
+│           └── CleanMode.ts
 │
 ├── services/                    # Service layer
 │   ├── serviceContainer.ts      # Main DI container
@@ -466,9 +450,8 @@ src/
 │           └── smartPlanHandler.ts
 │
 ├── roborockCommunication/       # Communication layer
-│   ├── adapters/                # Port adapters
-│   │   ├── RoborockAuthGateway.ts
-│   │   └── RoborockDeviceGateway.ts
+│   ├── adapters/                # API adapters
+│   │   └── RoborockAuthGateway.ts
 │   │
 │   ├── api/                     # REST API clients
 │   │   ├── authClient.ts        # Authentication API
@@ -755,7 +738,6 @@ persist: LocalStorage; // Data persistence
 
 - `updateRobotWithPayload()` - Type-safe message routing
 - `requestHomeData()` - Polls for device state updates
-- `updateFromMQTTMessage()` - Processes MQTT messages
 
 **Message Flow:**
 
@@ -814,7 +796,7 @@ Located in: [src/platform/](../src/platform/)
 - `username`, `password`, `verificationCode`
 - `authenticationMethod`
 - `refreshInterval`, `whiteList`
-- `experimentalSettings`, `cleanModeSettings`
+- `advancedFeatureSettings`, `cleanModeSettings`
 - `isServerModeEnabled`, `isMultipleMapEnabled`, `isEstimatedEndTimeEnabled`
 
 ### **DeviceRegistry** ([deviceRegistry.ts](../src/platform/deviceRegistry.ts))
@@ -841,17 +823,6 @@ Located in: [src/platform/](../src/platform/)
 ## Core Domain Layer
 
 Located in: [src/core/](../src/core/)
-
-### **ServiceContainer** ([ServiceContainer.ts](../src/core/ServiceContainer.ts))
-
-**Responsibility:** Dependency injection for port adapters
-
-**Key Methods:**
-
-- `initialize(userData)` - Create device gateway after auth
-- `getAuthGateway()` - Get IAuthGateway instance
-- `getDeviceGateway()` - Get IDeviceGateway instance
-- `dispose()` - Clean up resources
 
 ### **Application Models** ([application/models/](../src/core/application/models/))
 
@@ -982,28 +953,6 @@ class CleanMode {
 }
 ```
 
-### **Port Interfaces** ([ports/](../src/core/ports/))
-
-**IAuthGateway.ts:**
-
-```typescript
-interface IAuthGateway {
-  requestVerificationCode(email: string): Promise<void>;
-  authenticate(email: string, code: string): Promise<UserData>;
-  refreshToken(userData: UserData): Promise<UserData>;
-}
-```
-
-**IDeviceGateway.ts:**
-
-```typescript
-interface IDeviceGateway {
-  sendCommand(deviceId: string, command: DeviceCommand): Promise<void>;
-  getStatus(deviceId: string): Promise<DeviceStatus>;
-  subscribe(deviceId: string, callback: StatusCallback): () => void;
-}
-```
-
 ---
 
 ## Service Layer
@@ -1046,9 +995,11 @@ destroy(): Promise<void>;
 
 **Key Methods:**
 
-- `authenticate2FAFlow()` - Two-factor authentication
-- `authenticateWithPasswordFlow()` - Password-based auth
-- `requestVerificationCode()` - Send code to email
+- `loginWithVerificationCode()` - Two-factor login with the emailed code
+- `loginWithPassword()` - Password-based login
+- `loginWithCachedToken()` - Reuse a saved token
+
+Verification codes are requested by `VerificationCodeService.requestVerificationCode()`.
 
 ### **DeviceManagementService** ([deviceManagementService.ts](../src/services/deviceManagementService.ts))
 
@@ -1087,7 +1038,7 @@ destroy(): Promise<void>;
 **Key Methods:**
 
 - `activateDeviceNotifyOverLocal()` - Start local polling
-- `activateDeviceNotifyOverMQTT()` - Start MQTT polling
+- `requestStatusOnce()` - One-shot status request
 - `activateConsumablePollingOverLocal()` - Start 6-hourly consumable (filter) polling for V1 devices when filter monitoring is on
 - `stopPolling()` - Stop all polling
 
@@ -1117,9 +1068,8 @@ Located in: [src/roborockCommunication/](../src/roborockCommunication/)
 
 ```
 roborockCommunication/
-├── adapters/                    # Port adapter implementations
-│   ├── RoborockAuthGateway.ts   # Implements IAuthGateway
-│   └── RoborockDeviceGateway.ts # Implements IDeviceGateway
+├── adapters/                    # API adapters
+│   └── RoborockAuthGateway.ts   # Wraps RoborockAuthenticateApi
 ├── api/                         # REST API clients
 │   ├── authClient.ts            # Authentication API
 │   └── iotClient.ts             # IoT API
@@ -1159,28 +1109,21 @@ roborockCommunication/
 
 **RoborockAuthGateway.ts:**
 
-- Implements `IAuthGateway` interface
 - Wraps `RoborockAuthenticateApi`
-- Adapts REST API to domain port
-
-**RoborockDeviceGateway.ts:**
-
-- Implements `IDeviceGateway` interface
-- Wraps `ClientRouter`
-- Adapts message routing to domain port
+- Provides `requestVerificationCode()`, `authenticate2FA()`, `authenticatePassword()` and `refreshToken()`
 
 ### **API Layer** ([api/](../src/roborockCommunication/api/))
 
 **authClient.ts (RoborockAuthenticateApi):**
 
-- `sendEmailCode()` - Request verification code
-- `loginWithCode()` - Login with verification code
+- `requestCodeV4()` - Request verification code
+- `loginWithCodeV4()` - Login with verification code
 - `loginWithPassword()` - Password-based login
 
 **iotClient.ts (RoborockIoTApi):**
 
-- `getHomeData()` - Fetch home and device data
-- `getDeviceList()` - List all devices
+- `getHome()` - Fetch home and device data
+- `getHomeWithProducts()` - Fetch home data with products
 - `getScenes()` - Get cleaning scenes
 
 ### **Client Architecture**
@@ -1421,15 +1364,17 @@ User Input (Email)
     ↓
 RoborockService.authenticate()
     ↓
-AuthenticationService.authenticate2FAFlow()
+AuthenticationCoordinator.authenticate() → TwoFactorAuthStrategy
     ↓
-IAuthGateway.requestVerificationCode()
+VerificationCodeService.requestVerificationCode()
     ↓
-RoborockAuthGateway → RoborockAuthenticateApi
+RoborockAuthGateway → RoborockAuthenticateApi.requestCodeV4()
     ↓
 User receives code via email
     ↓
-IAuthGateway.authenticate()
+AuthenticationService.loginWithVerificationCode()
+    ↓
+RoborockAuthGateway.authenticate2FA()
     ↓
 UserData stored → ServiceContainer.setUserData()
 ```
@@ -1490,7 +1435,7 @@ getSupportedAreas(homeEntity, logger, enableMultipleMap)
     ↓
 AreaManagementService.applySupportedAreasResult() or setSupportedAreas()
     ↓
-areasListener → Matter ServiceArea cluster
+areas listener (registerAreasListener) → Matter ServiceArea cluster
 ```
 
 **Key Transformation Steps:**
@@ -1511,16 +1456,13 @@ areasListener → Matter ServiceArea cluster
 
 ## Key Design Patterns
 
-### 1. **Hexagonal Architecture (Ports & Adapters)**
+### 1. **Adapter Pattern**
 
-- `core/ports/` defines interfaces (ports)
-- `roborockCommunication/adapters/` implements them
-- Domain logic is decoupled from infrastructure
+- `RoborockAuthGateway` adapts `RoborockAuthenticateApi` for the authentication services
 
 ### 2. **Service Locator / Dependency Injection**
 
 - `services/ServiceContainer` provides centralized service access
-- `core/ServiceContainer` manages port adapters
 - Lazy initialization for performance
 
 ### 3. **Facade Pattern**
@@ -1571,7 +1513,8 @@ areasListener → Matter ServiceArea cluster
 src/tests/
 ├── behaviors/              # Behavior tests
 ├── core/                   # Core domain tests
-│   └── ports/              # Port interface tests
+│   ├── application/        # Application model tests
+│   └── domain/             # Value object tests
 ├── errors/                 # Error class tests
 ├── roborockCommunication/  # Communication layer tests
 │   ├── adapters/           # Adapter tests
@@ -1599,7 +1542,7 @@ npm run test:verbose       # Verbose output
 ### Documentation
 
 - [README.md](../README.md) - Main documentation
-- [README_DEV.md](../README_DEV.md) - Developer guide
+- [README_DEV.md](../docs/README_DEV.md) - Developer guide
 - [Authentication Flow](Authentication-Flow) - Authentication strategy flow diagram
 - [Refactoring Recommendations](Refactoring-Recommendations) - Open restructuring backlog
 

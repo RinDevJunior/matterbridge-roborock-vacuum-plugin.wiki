@@ -283,7 +283,7 @@ Source: `src/services/areaManagementService.ts`
 | `ensureAreasForMap(duid, mapId, options?)`                                        | Lazy-loads rooms for a map (optionally `switchFirst`); used by `handleActiveMapChanged`                 |
 | `applySupportedAreasResult(duid, result, mergeMapId?)`                            | Unified publish path for live push updates; merges by map when `enableMultipleMap` + `mergeMapId`       |
 | `setDeviceRooms(duid, rooms)`                                                     | Caches cloud `RoomDto[]` for mapper name resolution                                                     |
-| `setSupportedAreas(duid, areas)`                                                  | Stores room list and fires `areasListener` callback                                                     |
+| `setSupportedAreas(duid, areas)`                                                  | Stores room list and fires the areas listener callback                                                  |
 | `setSupportedMaps(duid, maps)`                                                    | Stores map list                                                                                         |
 | `setSupportedAreaIndexMap(duid, indexMap)`                                        | Stores `RoomIndexMap` for segment-id resolution                                                         |
 | `setSupportedRoutines(duid, routines)` / `getSupportedRoutines(duid)`             | Caches routine areas per device                                                                         |
@@ -300,7 +300,7 @@ Source: `src/services/areaManagementService.ts`
 
 **Incremental merge:** `mergeSupportedAreasByMap` (`src/initialData/mergeSupportedAreasByMap.ts`) keeps areas from other maps when a single map's room data arrives, re-indexes `areaId`s, and rebuilds the `RoomIndexMap`.
 
-**Lifecycle**: created by `ServiceContainer` with `liveMapUpdates` and `enableMultipleMap` from config. Injected into `ConnectionService` and `MapInfoListener`. The `areasListener` callback fires on every `setSupportedAreas` call, propagating changes to the registered Matter endpoint.
+**Lifecycle**: created by `ServiceContainer` with `liveMapUpdates` and `enableMultipleMap` from config. Injected into `ConnectionService` and `MapInfoListener`. The areas listener callback (`registerAreasListener`) fires on every `setSupportedAreas` call, propagating changes to the registered Matter endpoint.
 
 ---
 

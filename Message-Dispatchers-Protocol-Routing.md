@@ -186,4 +186,4 @@ Source: `src/roborockCommunication/enums/protocolVersion.ts`
 
 - [Roborock Protocol & Wire Format](Roborock-Protocol-Wire-Format) — wire-level encoding this dispatcher produces
 - [Message Listeners Architecture](Message-Listeners-Architecture) — broadcaster/listener receives dispatcher output
-- [Room / Map Sync Flow](../docs/room-map-sync-flow.md) §2 — query-response vs fire-and-forget dispatch choice
+- [Room / Map Sync Flow](Room-Map-Sync-Flow) §2 — query-response vs fire-and-forget dispatch choice
