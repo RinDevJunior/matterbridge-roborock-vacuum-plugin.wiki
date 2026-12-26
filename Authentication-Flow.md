@@ -7,14 +7,12 @@ flowchart TD
     Coordinator -->|method=VerificationCode| TfaStrat[TwoFactorAuthStrategy]
 
     %% Shared cached-token path
-    PwdStrat --> CachedCheck{alwaysExecuteAuthentication?}
-    TfaStrat --> CachedCheck
-    CachedCheck -->|true| ClearCache[clearUserData] --> NoCached[No cached UserData]
-    CachedCheck -->|false| LoadCache[UserDataRepository.loadUserData username]
-    LoadCache -->|none found / region mismatch| NoCached
+    PwdStrat --> LoadCache[UserDataRepository.loadUserData username]
+    TfaStrat --> LoadCache
+    LoadCache -->|none found / region mismatch| NoCached[No cached UserData]
     LoadCache -->|found| TryCached[authService.loginWithCachedToken]
     TryCached -->|success| Done([Return UserData ✅])
-    TryCached -->|fails| ClearCache2[clearUserData] --> NoCached
+    TryCached -->|fails| ClearCache[clearUserData] --> NoCached
 
     %% Password branch
     NoCached --> WhichStrat{which strategy?}
